@@ -3,159 +3,217 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Prahlad Kumar | M-Swasth Dashboard</title>
+<title>Prahlad Kumar | M-Swasth DRO Dashboard</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#0b1220;color:#e8eef9;font-family:Arial,sans-serif}
-header{padding:24px 30px;background:#111d32;border-bottom:1px solid #263650}
+header{padding:22px 28px;background:#111d32;border-bottom:1px solid #263650}
 header h1{margin:0;font-size:25px}header p{color:#9aacc6;margin:8px 0 0}
-main{padding:25px;max-width:1500px;margin:auto}
-.tools{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:22px;align-items:center}
-select,input,button{padding:11px;border-radius:8px;border:1px solid #334765;background:#17253b;color:white}
+main{padding:22px;max-width:1600px;margin:auto}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+select,input,button{padding:10px;border-radius:8px;border:1px solid #334765;background:#17253b;color:white}
 button{background:#2563eb;cursor:pointer}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
-.card,.panel{background:#142239;border:1px solid #263c5c;border-radius:13px;padding:20px}
-.card small{color:#9aacc6}.card h2{font-size:28px;margin:12px 0 0;color:#60a5fa}
-.section{margin:25px 0 14px;font-size:19px}
-.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
-.panel h3{font-size:16px;margin-top:0}.chartbox{height:270px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:13px}
+.card,.panel,.drobox{background:#142239;border:1px solid #263c5c;border-radius:13px;padding:17px}
+.card small,.muted{color:#9aacc6}.card h2{font-size:27px;margin:10px 0 0;color:#60a5fa}
+.section{margin:24px 0 12px;font-size:19px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
+.panel h3{font-size:16px;margin:0 0 14px}.chartbox{height:260px}
+.tablewrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;min-width:650px}
-th,td{padding:13px;text-align:left;border-bottom:1px solid #293b55}
-th{color:#60a5fa}.tablewrap{overflow-x:auto}
-.note{color:#9aacc6;font-size:12px;margin-top:20px}
-#message{font-size:13px;color:#9aacc6;margin:8px 0 18px}
+th,td{padding:10px;text-align:left;border-bottom:1px solid #293b55;font-size:13px}
+th{color:#60a5fa}
+.dro-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:15px}
+.drobox h3{margin:0 0 5px;color:#93c5fd}
+.drobox h4{margin:15px 0 7px;color:#cbd5e1;font-size:14px}
+.drobox table{min-width:0}
+.drobox td,.drobox th{padding:8px 6px;font-size:12px}
+.pill{display:inline-block;background:#203653;border-radius:20px;padding:4px 8px;font-size:11px;color:#bfdbfe;margin:3px 4px 3px 0}
+#message{font-size:13px;color:#a9bad1;margin:10px 0 18px;line-height:1.5}
+.warn{color:#fbbf24}
+.note{color:#9aacc6;font-size:12px;margin-top:18px;line-height:1.5}
+@media(max-width:600px){main{padding:13px}header{padding:18px}.dro-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<header><h1>Prahlad Kumar</h1><p>M-Swasth | Performance & Analytics Dashboard</p></header>
+<header><h1>Prahlad Kumar</h1><p>M-Swasth | DRO, Region & Agent Productivity Dashboard</p></header>
 <main>
 <div class="tools">
-<select id="unit"><option value="All">All States</option></select>
-<select id="region"><option value="All">All Regions</option></select>
-<select id="month"><option value="All">All Months</option></select>
-<label style="padding:8px">Upload CSV: <input type="file" id="upload" accept=".csv,text/csv"></label>
+<select id="droFilter"><option value="All">All DROs</option></select>
+<select id="regionFilter"><option value="All">All Regions</option></select>
+<select id="monthFilter"><option value="All">All Months</option></select>
+<label style="padding:7px">Upload Consultation CSV: <input type="file" id="upload" accept=".csv,text/csv"></label>
 <button id="reset">Reset Demo Data</button>
 </div>
-<div id="message">Upload the original M-Swasth Consultation KPIs CSV. The importer automatically skips report preamble rows and reads the actual header.</div>
-<h2 class="section">Performance Overview</h2>
+<div id="message">Upload the original M-Swasth Consultation KPI CSV. The dashboard reads Med Agent and Med Agent Emp Code, then groups cases by the DRO/region/agent mapping below.</div>
+
+<h2 class="section">Overall Performance</h2>
 <div class="cards">
-<div class="card"><small>Total Consultations</small><h2 id="total">0</h2></div>
-<div class="card"><small>Clinic Consultations</small><h2 id="clinic">0</h2></div>
-<div class="card"><small>CP Consultations</small><h2 id="cp">0</h2></div>
-<div class="card"><small>Active Medical Agents</small><h2 id="agents">0</h2></div>
-<div class="card"><small>Doctors</small><h2 id="doctors">0</h2></div>
-<div class="card"><small>Non-DONE Status</small><h2 id="other">0</h2></div>
+<div class="card"><small>Total Cases</small><h2 id="total">0</h2></div>
+<div class="card"><small>Clinic Cases</small><h2 id="clinic">0</h2></div>
+<div class="card"><small>CP + CALL Cases</small><h2 id="cpCall">0</h2></div>
+<div class="card"><small>Audio Cases</small><h2 id="audio">0</h2></div>
+<div class="card"><small>Productivity Points</small><h2 id="points">0</h2></div>
+<div class="card"><small>Productivity</small><h2 id="productivity">0%</h2></div>
 </div>
-<h2 class="section">Analytics & Performance</h2>
+
+<h2 class="section">DRO-wise Performance (High to Low)</h2>
+<div id="droSections" class="dro-grid"></div>
+
+<h2 class="section">Region-wise Cases (High to Low)</h2>
+<div class="panel tablewrap"><table><thead><tr><th>Region</th><th>State</th><th>DRO</th><th>Total Cases</th><th>Clinic</th><th>CP + CALL</th><th>Audio</th></tr></thead><tbody id="regionReport"></tbody></table></div>
+
+<h2 class="section">Agent-wise Productivity (High to Low)</h2>
+<div class="panel tablewrap"><table><thead><tr><th>Agent</th><th>MS ID</th><th>DRO</th><th>Region</th><th>Total Cases</th><th>Clinic</th><th>CP + CALL</th><th>Audio</th><th>Points</th><th>Productivity</th></tr></thead><tbody id="agentReport"></tbody></table></div>
+
+<h2 class="section">Analytics</h2>
 <div class="charts">
-<div class="panel"><h3>Monthly Consultations</h3><div class="chartbox"><canvas id="monthly"></canvas></div></div>
-<div class="panel"><h3>Consultation Type</h3><div class="chartbox"><canvas id="medium"></canvas></div></div>
-<div class="panel"><h3>Region-wise Performance</h3><div class="chartbox"><canvas id="regional"></canvas></div></div>
-<div class="panel"><h3>State Comparison</h3><div class="chartbox"><canvas id="units"></canvas></div></div>
+<div class="panel"><h3>DRO-wise Total Cases</h3><div class="chartbox"><canvas id="droChart"></canvas></div></div>
+<div class="panel"><h3>Region-wise Cases</h3><div class="chartbox"><canvas id="regionChart"></canvas></div></div>
+<div class="panel"><h3>Agent Productivity %</h3><div class="chartbox"><canvas id="agentChart"></canvas></div></div>
 </div>
-<h2 class="section">Region-wise Report</h2>
-<div class="panel tablewrap"><table>
-<thead><tr><th>Region</th><th>State</th><th>Month</th><th>Consultations</th><th>Clinic</th><th>CP</th><th>Agents</th><th>Doctors</th><th>Other Status</th></tr></thead>
-<tbody id="report"></tbody></table></div>
-<p class="note">Figures are calculated from uploaded CSV rows. The source file does not contain a separate Unit, Pharma, or Video/Camp field; this dashboard uses the actual Type values and state/region fields present in the report.</p>
+<p class="note">Calculation: Clinic = 5 points per case; Audio = 4 points per case; 300 points = 100% productivity. CP + CALL are shown together as a separate case count and are not added to points because no point value was specified. Productivity is not capped at 100%. Cases and points are calculated from the uploaded CSV.</p>
+<p class="note">State labels and DRO/agent assignments follow the list supplied. Please verify spellings and state labels against your official report before using for final reporting.</p>
 </main>
 <script>
-const demo=[
-{Region:"Jabalpur",State:"Madhya Pradesh",Month:"October 2026",Type:"CLINIC",Agent:"Agent 1",Doctor:"Doctor 1",Status:"DONE"},
-{Region:"Sagar",State:"Madhya Pradesh",Month:"October 2026",Type:"CP",Agent:"Agent 2",Doctor:"Doctor 2",Status:"DONE"},
-{Region:"Bhopal",State:"Madhya Pradesh",Month:"November 2026",Type:"CLINIC",Agent:"Agent 3",Doctor:"Doctor 3",Status:"DONE"},
-{Region:"Indore",State:"Madhya Pradesh",Month:"November 2026",Type:"CP",Agent:"Agent 4",Doctor:"Doctor 4",Status:"DONE"}
+const assignments = [
+ {dro:"Jitendra",regions:["Siwan","Bilaspur","Jashpur"],agents:[["Renu Gupta","MS00067"],["Sourav Pal","MS00405"],["Md Anash","MS01213"],["Jogender","MS02312"],["Shivam Verma","MS02491"]]},
+ {dro:"Ravi",regions:["Girdhi","Chandouli","Satna"],agents:[["Amit Sharma","MS01219"],["Jyoti Singh","MS00713"],["Rajendra Mourya","MS00735"],["Apurva Acharya","MS00462"]]},
+ {dro:"Deepti",regions:["Ballia","Raigarh","Tikamgarh"],agents:[["Pooja Rathore","MS01266"],["Puja Chauhan","MS00470"],["Rajni","MS00417"],["Reenu Rani","MS00633"],["Garvit","MS01034"],["Roshni Prajapati","MS01386"]]},
+ {dro:"Shivam Saxena",regions:["Muzaffarpur","Sarguja","Kaimur Rohtas","Madhepura"],agents:[["Ashish Yadav","MS0050"],["Burhan","MS00857"],["Chandrabhanu","MS02383"],["Kamni","MS00466"],["Shalni","MS01206"],["Monalisha","MS01187"]]},
+ {dro:"Ishant Gandhi",regions:["Mirzapur","Deoghar","Saran","East Champaran"],agents:[["Harivansh","MS00637"],["Isha","MS00054"],["Sushma","MS00033"],["Ayushi","MS01370"],["Ashok","MS02549"]]}
 ];
-let data=demo.map(x=>({...x})), charts={};
+const stateMap = {
+ "mirzapur":"UP","ballia":"BIHAR","kaimur rohtas":"BIHAR","saran":"BIHAR","chandouli":"UP",
+ "siwan":"BIHAR","sarguja":"CG","muzaffarpur":"BIHAR","east champaran":"BIHAR","tikamgarh":"MP",
+ "jashpur":"CG","bilaspur":"CG","girdhi":"JHARKHAND","satna":"MP","raigarh":"CG",
+ "madhepura":"BIHAR","deoghar":"ODISA"
+};
+const norm=s=>String(s??"").toLowerCase().replace(/[^a-z0-9]/g,"");
+const clean=s=>String(s??"").trim();
+const allAgents=assignments.flatMap(d=>d.agents.map(a=>({name:a[0],id:a[1],dro:d.dro,regions:d.regions})));
+let rawRows=[], charts={};
+const demoRows = [];
 const $=id=>document.getElementById(id);
-const clean=v=>String(v??"").trim();
-const unique=arr=>[...new Set(arr.map(clean).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
-const count=rows=>rows.length;
-const distinct=(rows,key)=>new Set(rows.map(x=>clean(x[key])).filter(v=>v&&v.toUpperCase()!=="NA")).size;
-function monthLabel(date){
- const d=new Date(date+"T00:00:00");
- return isNaN(d) ? (date||"Unknown") : d.toLocaleString("en",{month:"long",year:"numeric"});
+function monthLabel(v){if(!v)return "Unknown";const d=new Date(v+"T00:00:00");return isNaN(d)?"Unknown":d.toLocaleString("en",{month:"short",year:"numeric"});}
+function getType(row){return clean(row.Type).toUpperCase().replace(/\s+/g," ");}
+function classify(row){
+ const t=getType(row);
+ if(t.includes("CLINIC"))return "clinic";
+ if(t==="CP"||t.includes("CALL")||t.includes("CP + CALL")||t.includes("CP+CALL"))return "cpCall";
+ if(t.includes("AUDIO"))return "audio";
+ return "other";
 }
-function fillFilters(){
- const state=$("unit"),region=$("region"),month=$("month");
- const old=[state.value,region.value,month.value];
- [[state,"All","All States",unique(data.map(x=>x.State))],
-  [region,"All","All Regions",unique(data.map(x=>x.Region))],
-  [month,"All","All Months",unique(data.map(x=>x.Month))]].forEach(([el,val,label,items],i)=>{
-   el.innerHTML=`<option value="${val}">${label}</option>`;
-   items.forEach(v=>el.add(new Option(v,v)));
-   el.value=items.includes(old[i])?old[i]:"All";
+function getAgent(row){
+ const code=norm(row.EmpCode);
+ const name=norm(row.Agent);
+ let matches=allAgents.filter(a=>code && norm(a.id)===code);
+ if(matches.length===1)return matches[0];
+ if(matches.length>1){
+   const byName=matches.find(a=>name && norm(a.name)===name);
+   if(byName)return byName;
+   return {name:row.Agent||"Ambiguous MS ID",id:row.EmpCode,dro:"Unmapped",regions:[]};
+ }
+ matches=allAgents.filter(a=>name && (norm(a.name)===name || norm(a.name).includes(name) || name.includes(norm(a.name))));
+ if(matches.length===1)return matches[0];
+ return {name:row.Agent||"Unknown Agent",id:row.EmpCode||"—",dro:"Unmapped",regions:[]};
+}
+function getDRO(region,agent){
+ const byRegion=assignments.find(d=>d.regions.some(r=>norm(r)===norm(region)));
+ if(agent && agent.dro!=="Unmapped" && byRegion && agent.dro!==byRegion.dro)return byRegion.dro;
+ return byRegion?.dro || agent?.dro || "Unmapped";
+}
+function normalizedRows(){
+ return rawRows.map(r=>{
+  const agent=getAgent(r), region=clean(r.Region)||"Unknown";
+  return {...r,AgentDisplay:agent.name,AgentID:agent.id||r.EmpCode||"—",DRO:getDRO(region,agent),State:stateMap[norm(region)]||"Not mapped"};
  });
 }
-function makeChart(id,type,labels,values){
- if(charts[id])charts[id].destroy();
- charts[id]=new Chart($(id),{type,data:{labels,datasets:[{label:"Consultations",data:values,
- backgroundColor:["#3b82f6","#14b8a6","#a78bfa","#f59e0b","#ec4899","#06b6d4","#84cc16"],
- borderColor:"#60a5fa",borderWidth:2,borderRadius:5}]},
- options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:"#dce8fa"}}},
- scales:type==="doughnut"?{}:{x:{ticks:{color:"#b9c9df"},grid:{color:"#263650"}},y:{beginAtZero:true,ticks:{color:"#b9c9df"},grid:{color:"#263650"}}}}});
+function readCSV(text){
+ const out=[];let row=[],field="",q=false;
+ for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(q){if(c==='"'&&n==='"'){field+='"';i++;}else if(c==='"')q=false;else field+=c;}else if(c==='"')q=true;else if(c===","){row.push(field);field="";}else if(c==="\n"){row.push(field);if(row.some(x=>clean(x)))out.push(row);row=[];field="";}else if(c!=="\r")field+=c;}
+ row.push(field);if(row.some(x=>clean(x)))out.push(row);return out;
 }
-function update(){
- const rows=data.filter(x=>($("unit").value==="All"||x.State===$("unit").value)&&
- ($("region").value==="All"||x.Region===$("region").value)&&
- ($("month").value==="All"||x.Month===$("month").value));
- const types=unique(rows.map(x=>x.Type));
- $("total").textContent=count(rows).toLocaleString("en-IN");
- $("clinic").textContent=rows.filter(x=>x.Type.toUpperCase()==="CLINIC").length.toLocaleString("en-IN");
- $("cp").textContent=rows.filter(x=>x.Type.toUpperCase()==="CP").length.toLocaleString("en-IN");
- $("agents").textContent=distinct(rows,"Agent").toLocaleString("en-IN");
- $("doctors").textContent=distinct(rows,"Doctor").toLocaleString("en-IN");
- $("other").textContent=rows.filter(x=>x.Status.toUpperCase()!=="DONE"&&x.Status!=="").length.toLocaleString("en-IN");
- const months=unique(rows.map(x=>x.Month));
- makeChart("monthly","bar",months,months.map(m=>count(rows.filter(x=>x.Month===m))));
- makeChart("medium","doughnut",types,types.map(t=>count(rows.filter(x=>x.Type===t))));
- const regions=unique(rows.map(x=>x.Region)).sort((a,b)=>count(rows.filter(x=>x.Region===b))-count(rows.filter(x=>x.Region===a))).slice(0,15);
- makeChart("regional","bar",regions,regions.map(r=>count(rows.filter(x=>x.Region===r))));
- const states=unique(rows.map(x=>x.State));
- makeChart("units","bar",states,states.map(s=>count(rows.filter(x=>x.State===s))));
- const grouped=new Map();
- rows.forEach(x=>{const k=[x.Region,x.State,x.Month].join("||");if(!grouped.has(k))grouped.set(k,{Region:x.Region,State:x.State,Month:x.Month,Consultations:0,Clinic:0,CP:0,Agents:new Set(),Doctors:new Set(),Other:0});const o=grouped.get(k);o.Consultations++;if(x.Type==="CLINIC")o.Clinic++;if(x.Type==="CP")o.CP++;if(x.Agent&&x.Agent.toUpperCase()!=="NA")o.Agents.add(x.Agent);if(x.Doctor&&x.Doctor.toUpperCase()!=="NA")o.Doctors.add(x.Doctor);if(x.Status&&x.Status.toUpperCase()!=="DONE")o.Other++;});
- $("report").innerHTML=[...grouped.values()].map(o=>`<tr><td>${esc(o.Region)}</td><td>${esc(o.State)}</td><td>${esc(o.Month)}</td><td>${o.Consultations}</td><td>${o.Clinic}</td><td>${o.CP}</td><td>${o.Agents.size}</td><td>${o.Doctors.size}</td><td>${o.Other}</td></tr>`).join("");
+function importCSV(text){
+ const matrix=readCSV(text);
+ const headerIndex=matrix.findIndex(r=>r.some(c=>norm(c)==="date")&&r.some(c=>norm(c)==="regionname"));
+ if(headerIndex<0)throw Error("Header row not found. CSV must contain Date and Region Name columns.");
+ const headers=matrix[headerIndex].map(clean);
+ const find=(...names)=>headers.findIndex(h=>names.map(norm).includes(norm(h)));
+ const ix={date:find("Date"),region:find("Region Name"),type:find("Type"),agent:find("Med Agent","Agent Name"),code:find("Med Agent Emp Code","Med Agent EmpCode","Med Agent Employee Code","Emp Code","Employee Code"),status:find("Status")};
+ if([ix.date,ix.region,ix.type,ix.agent].some(i=>i<0))throw Error("Required columns missing: Date, Region Name, Type, Med Agent. Also include Med Agent Emp Code for accurate MS ID matching.");
+ rawRows=matrix.slice(headerIndex+1).filter(r=>r.some(clean)).map(r=>({
+  Date:clean(r[ix.date]),Month:monthLabel(clean(r[ix.date])),Region:clean(r[ix.region]),
+  Type:clean(r[ix.type]),Agent:clean(r[ix.agent]),EmpCode:ix.code>=0?clean(r[ix.code]):"",
+  Status:ix.status>=0?clean(r[ix.status]):""
+ }));
+ if(!rawRows.length)throw Error("CSV header found, but no data rows were found.");
+ render();
+ const missing=rawRows.filter(r=>!r.EmpCode).length;
+ $("message").textContent=`Loaded ${rawRows.length.toLocaleString("en-IN")} rows. ${missing?missing+" rows have no Med Agent Emp Code; name matching used where possible. ":""}Region and agent results are ranked high to low.`;
+}
+function filterRows(){
+ const d=normalizedRows();
+ return d.filter(r=>($("droFilter").value==="All"||r.DRO===$("droFilter").value)&&
+ ($("regionFilter").value==="All"||r.Region===$("regionFilter").value)&&
+ ($("monthFilter").value==="All"||r.Month===$("monthFilter").value));
+}
+function tally(rows){
+ const clinic=rows.filter(r=>classify(r)==="clinic").length;
+ const cpCall=rows.filter(r=>classify(r)==="cpCall").length;
+ const audio=rows.filter(r=>classify(r)==="audio").length;
+ const points=clinic*5+audio*4;
+ return {total:rows.length,clinic,cpCall,audio,points,pct:points/300*100};
+}
+function groupCount(rows,key){
+ const m=new Map();rows.forEach(r=>{const k=r[key]||"Unknown";m.set(k,(m.get(k)||0)+1);});
+ return [...m.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
 }
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-// CSV parser supports quoted commas, escaped quotes, and line breaks inside quoted fields.
-function parseCSV(text){
- const rows=[];let row=[],field="",quoted=false;
- for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];
-  if(quoted){if(c==='"'&&n==='"'){field+='"';i++;}else if(c==='"')quoted=false;else field+=c;}
-  else if(c==='"')quoted=true;
-  else if(c===","){row.push(field);field="";}
-  else if(c==="\n"){row.push(field);if(row.some(v=>v.trim()!==""))rows.push(row);row=[];field="";}
-  else if(c!=="\r")field+=c;
- }
- row.push(field);if(row.some(v=>v.trim()!==""))rows.push(row);return rows;
+function tableRows(rows,cols){return rows.map(r=>"<tr>"+cols.map(c=>`<td>${esc(c(r))}</td>`).join("")+"</tr>").join("");}
+function makeChart(id,type,labels,values){
+ if(charts[id])charts[id].destroy();
+ charts[id]=new Chart($(id),{type,data:{labels,datasets:[{label:"Cases / %",data:values,backgroundColor:["#3b82f6","#14b8a6","#a78bfa","#f59e0b","#ec4899","#06b6d4","#84cc16"],borderColor:"#60a5fa",borderWidth:1,borderRadius:4}]},
+ options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:type==="doughnut",labels:{color:"#dce8fa"}}},scales:type==="doughnut"?{}:{x:{ticks:{color:"#b9c9df"},grid:{color:"#263650"}},y:{beginAtZero:true,ticks:{color:"#b9c9df"},grid:{color:"#263650"}}}}});
 }
-function importCSV(raw){
- const matrix=parseCSV(raw);
- const headerIndex=matrix.findIndex(r=>r.some(c=>clean(c).toLowerCase()==="date")&&r.some(c=>clean(c).toLowerCase()==="region name"));
- if(headerIndex<0)throw new Error("CSV header row not found. Please upload the original Consultation KPIs export.");
- const headers=matrix[headerIndex].map(clean);
- const idx=name=>headers.findIndex(h=>h.toLowerCase()===name.toLowerCase());
- const dateI=idx("Date"),regionI=idx("Region Name"),stateI=idx("Emr State"),typeI=idx("Type"),agentI=idx("Med Agent"),doctorI=idx("Doc Consult"),statusI=idx("Status"),branchI=idx("Branch Name");
- if([dateI,regionI,stateI,typeI,agentI,doctorI,statusI].some(i=>i<0))throw new Error("Required source columns are missing. Expected Date, Region Name, Emr State, Type, Med Agent, Doc Consult and Status.");
- const imported=matrix.slice(headerIndex+1).filter(r=>r.some(c=>clean(c)!=="")).map(r=>{
-  const date=clean(r[dateI]);return {Date:date,Month:monthLabel(date),Region:clean(r[regionI])||"Unknown",State:clean(r[stateI])||"Unknown",
-  Type:clean(r[typeI])||"Unknown",Agent:clean(r[agentI]),Doctor:clean(r[doctorI]),Status:clean(r[statusI])||"Unknown",Branch:branchI>=0?clean(r[branchI]):""};
- });
- if(!imported.length)throw new Error("CSV header was found, but no data rows were read.");
- data=imported;
- fillFilters();update();
- $("message").textContent=`Loaded ${imported.length.toLocaleString("en-IN")} records from ${matrix.length-headerIndex-1} CSV data rows.`;
+function fillFilters(rows){
+ const opts=(id,values,label)=>{const el=$(id),old=el.value;el.innerHTML=`<option value="All">${label}</option>`;[...new Set(values)].sort().forEach(v=>el.add(new Option(v,v)));el.value=[...el.options].some(o=>o.value===old)?old:"All";};
+ const d=normalizedRows();
+ opts("droFilter",d.map(r=>r.DRO),"All DROs");
+ opts("regionFilter",d.map(r=>r.Region),"All Regions");
+ opts("monthFilter",d.map(r=>r.Month),"All Months");
 }
-$("upload").addEventListener("change",async e=>{
- const file=e.target.files?.[0];if(!file)return;
- try{importCSV(await file.text());alert("CSV uploaded successfully! "+data.length.toLocaleString("en-IN")+" records loaded.");}
- catch(err){alert("CSV upload failed: "+err.message);$("message").textContent=err.message;}
- e.target.value="";
-});
-["unit","region","month"].forEach(id=>$(id).addEventListener("change",update));
-$("reset").addEventListener("click",()=>{data=demo.map(x=>({...x}));fillFilters();update();$("message").textContent="Demo data restored. Upload your CSV to view actual report data.";});
-fillFilters();update();
+function render(){
+ const rows=filterRows(),t=tally(rows);
+ $("total").textContent=t.total.toLocaleString("en-IN");
+ $("clinic").textContent=t.clinic.toLocaleString("en-IN");
+ $("cpCall").textContent=t.cpCall.toLocaleString("en-IN");
+ $("audio").textContent=t.audio.toLocaleString("en-IN");
+ $("points").textContent=t.points.toLocaleString("en-IN");
+ $("productivity").textContent=t.pct.toFixed(1)+"%";
+ const droRows=assignments.map(d=>({dro:d.dro,rows:rows.filter(r=>r.DRO===d.dro)})).map(x=>({...x,...tally(x.rows)})).sort((a,b)=>b.total-a.total);
+ $("droSections").innerHTML=droRows.map(d=>{
+  const regionGroups=groupCount(d.rows,"Region");
+  const agentsMap=new Map();
+  d.rows.forEach(r=>{const key=norm(r.AgentID)+"|"+norm(r.AgentDisplay);if(!agentsMap.has(key))agentsMap.set(key,{name:r.AgentDisplay,id:r.AgentID,rows:[]});agentsMap.get(key).rows.push(r);});
+  const agentRows=[...agentsMap.values()].map(a=>({...a,...tally(a.rows)})).sort((a,b)=>b.total-a.total);
+  return `<section class="drobox"><h3>${esc(d.dro)}</h3><div class="muted">${d.total} cases · ${d.points} points · ${d.pct.toFixed(1)}% productivity</div>
+  <h4>Regions — high to low</h4><div>${regionGroups.map(([name,n])=>`<span class="pill">${esc(name)}: ${n}</span>`).join("")||"No cases"}</div>
+  <h4>Agents — high to low</h4><div class="tablewrap"><table><thead><tr><th>Agent</th><th>MS ID</th><th>Cases</th><th>Points</th><th>%</th></tr></thead><tbody>${agentRows.map(a=>`<tr><td>${esc(a.name)}</td><td>${esc(a.id)}</td><td>${a.total}</td><td>${a.points}</td><td>${a.pct.toFixed(1)}%</td></tr>`).join("")||"<tr><td colspan='5'>No matching cases</td></tr>"}</tbody></table></div></section>`;
+ }).join("");
+ const regionGroups=groupCount(rows,"Region").map(([region,total])=>{const rr=rows.filter(r=>r.Region===region),x=tally(rr);return {region,total,state:stateMap[norm(region)]||"Not mapped",dro:rr[0]?.DRO||"Unmapped",...x};});
+ $("regionReport").innerHTML=tableRows(regionGroups,[r=>r.region,r=>r.state,r=>r.dro,r=>r.total,r=>r.clinic,r=>r.cpCall,r=>r.audio]);
+ const ag=new Map();rows.forEach(r=>{const key=norm(r.AgentID)+"|"+norm(r.AgentDisplay);if(!ag.has(key))ag.set(key,{name:r.AgentDisplay,id:r.AgentID,dro:r.DRO,regions:new Set(),rows:[]});const a=ag.get(key);a.regions.add(r.Region);a.rows.push(r);});
+ const agentGroups=[...ag.values()].map(a=>({...a,...tally(a.rows),region:[...a.regions].join(", ")})).sort((a,b)=>b.total-a.total);
+ $("agentReport").innerHTML=tableRows(agentGroups,[r=>r.name,r=>r.id,r=>r.dro,r=>r.region,r=>r.total,r=>r.clinic,r=>r.cpCall,r=>r.audio,r=>r.points,r=>r.pct.toFixed(1)+"%"]);
+ makeChart("droChart","bar",droRows.map(x=>x.dro),droRows.map(x=>x.total));
+ makeChart("regionChart","bar",regionGroups.slice(0,15).map(x=>x.region),regionGroups.slice(0,15).map(x=>x.total));
+ makeChart("agentChart","bar",agentGroups.slice(0,15).map(x=>x.name),agentGroups.slice(0,15).map(x=>Number(x.pct.toFixed(1))));
+}
+$("upload").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;try{importCSV(await f.text());alert("CSV uploaded successfully.");}catch(err){alert(err.message);$("message").textContent=err.message;}e.target.value="";});
+["droFilter","regionFilter","monthFilter"].forEach(id=>$(id).addEventListener("change",render));
+$("reset").addEventListener("click",()=>{rawRows=[];["droFilter","regionFilter","monthFilter"].forEach(id=>$(id).innerHTML='<option value="All">All</option>');render();$("message").textContent="No CSV loaded. Upload your original M-Swasth Consultation KPI CSV to show actual cases.";});
+fillFilters([]);render();
 </script>
 </body></html>
