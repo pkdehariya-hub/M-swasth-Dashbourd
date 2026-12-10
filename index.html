@@ -1,477 +1,393 @@
 
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>M-SWASTH | Performance Dashboard</title>
-
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prahlad Kumar | M-Swasth Dashboard</title>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
 <style>
+:root{--bg:#0b1323;--panel:#15243b;--line:#294362;--blue:#5da2ff;--text:#edf4ff;--muted:#a9c1df}
 *{box-sizing:border-box}
-body{
- margin:0;background:#f1f5f9;color:#172b4d;
- font-family:Arial,sans-serif;
+body{margin:0;background:var(--bg);color:var(--text);font:16px Arial}
+header{padding:12px 32px 24px;background:#111f36;border-bottom:1px solid #263a57}
+header h1{margin:0 0 8px;font-size:30px}
+header p{margin:0;color:#9fc4f3;font-size:20px}
+main{padding:26px 25px}
+.toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:28px}
+select,input[type=file],button{background:#192a43;color:white;border:1px solid #304968;border-radius:10px;padding:13px 15px;font-size:15px}
+button{background:#2563eb;border:0;cursor:pointer}
+.status{color:#b5c9e3;margin:8px 0 30px;font-size:14px}
+.section{font-size:22px;margin:0 0 14px}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(140px,1fr));gap:14px;margin-bottom:28px}
+.kpi,.dro-card,.chart-card{background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.kpi{padding:22px 20px;min-height:112px}
+.label{color:var(--muted);font-size:15px}
+.value{color:var(--blue);font-size:32px;font-weight:bold;margin-top:13px}
+.dro-grid{display:grid;grid-template-columns:repeat(4,minmax(260px,1fr));gap:18px;margin-bottom:28px}
+.dro-card{padding:20px;min-width:0}
+.dro-card h3{font-size:22px;color:#82baff;margin:0 0 5px}
+.summary{color:#b8d5f7;font-size:17px;line-height:1.45;margin-bottom:18px}
+.sub{font-weight:bold;margin:16px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{background:#203a5b;color:#dcecff;border-radius:18px;padding:5px 10px;font-size:13px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:9px 7px;border-bottom:1px solid #2a405e;white-space:nowrap}
+th{color:#72b2ff}
+.charts{display:grid;grid-template-columns:repeat(3,minmax(270px,1fr));gap:18px}
+.chart-card{padding:20px;min-height:380px}
+.chart-card h3{margin:0 0 16px;font-size:19px}
+.chart-wrap{height:300px;position:relative}
+.note{color:#82baff;font-size:14px;line-height:1.6;margin-top:22px}
+.empty{padding:22px;border:1px dashed #3b5677;border-radius:12px;color:#b5c9e3}
+@media(max-width:1200px){
+.kpis{grid-template-columns:repeat(3,1fr)}
+.dro-grid{grid-template-columns:repeat(2,minmax(250px,1fr))}
+.charts{grid-template-columns:1fr 1fr}
 }
-header{
- background:#102d50;color:white;padding:22px 28px;
- border-bottom:5px solid #12a6a0;
-}
-header h1{margin:0;font-size:25px}
-header p{margin:8px 0 0;color:#cbd5e1}
-.container{max-width:1450px;margin:auto;padding:22px}
-.panel{
- background:white;padding:18px;border-radius:12px;
- box-shadow:0 3px 14px #142b4510;margin-bottom:20px;
-}
-.controls{
- display:flex;gap:12px;flex-wrap:wrap;align-items:center;
-}
-input,select,button{
- padding:11px 14px;border:1px solid #ccd5e1;
- border-radius:7px;background:white;font-size:14px;
-}
-button{
- background:#087e83;color:white;border:0;
- cursor:pointer;font-weight:bold;
-}
-button:hover{background:#075e63}
-.kpis{
- display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
- gap:15px;margin:20px 0;
-}
-.kpi{
- background:white;border-radius:12px;padding:20px;
- border-left:5px solid #0b9294;
- box-shadow:0 3px 14px #142b4510;
-}
-.kpi small{color:#64748b;font-weight:bold}
-.kpi h2{margin:12px 0 0;font-size:27px;color:#12395d}
-.grid{
- display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
- gap:18px;
-}
-.chartbox{height:350px;position:relative}
-h3{margin:0 0 16px;color:#12395d}
-table{width:100%;border-collapse:collapse;min-width:650px}
-th,td{padding:11px 12px;border-bottom:1px solid #e5eaf0;text-align:left}
-th{background:#102d50;color:white;position:sticky;top:0}
-tbody tr:hover{background:#f0fdfa}
-.tablewrap{overflow:auto;max-height:480px}
-.tag{
- display:inline-block;padding:5px 9px;border-radius:20px;
- background:#d9f4ed;color:#087b62;font-weight:bold;font-size:12px;
-}
-.muted{color:#64748b;font-size:13px}
-#dashboard{display:none}
-#message{color:#b45309;font-weight:bold}
-@media(max-width:750px){
- .grid{grid-template-columns:1fr}
- .container{padding:12px}
- header{padding:18px}
- header h1{font-size:21px}
- .chartbox{height:300px}
+@media(max-width:760px){
+header{padding:18px}
+main{padding:18px 12px}
+.kpis{grid-template-columns:repeat(2,1fr)}
+.dro-grid,.charts{grid-template-columns:1fr}
+.value{font-size:25px}
 }
 </style>
 </head>
 
 <body>
-
 <header>
- <h1>M-SWASTH | Operations Dashboard</h1>
- <p>Executive Performance & Productivity Analytics</p>
+<h1>Prahlad Kumar</h1>
+<p>M-Swasth | DRO, Region &amp; Agent Productivity Dashboard</p>
 </header>
 
-<div class="container">
-
-<div class="panel">
- <h3>Upload Performance Data</h3>
- <div class="controls">
-  <input type="file" id="csvFile" accept=".csv">
-  <button onclick="resetDashboard()">Reset Dashboard</button>
- </div>
- <p class="muted">
-  Your CSV is processed locally in this browser. It is not sent to a server.
- </p>
- <p id="message">Please upload your CSV file.</p>
+<main>
+<div class="toolbar">
+<select id="droFilter"><option value="">All DROs</option></select>
+<select id="regionFilter"><option value="">All Regions</option></select>
+<label for="csvFile">Upload Consultation CSV:</label>
+<input id="csvFile" type="file" accept=".csv,text/csv">
+<button id="resetBtn">Reset Demo Data</button>
 </div>
 
-<div id="dashboard">
+<div class="status" id="status">Upload a consultation CSV to view performance. Your file is processed locally in this browser only.</div>
 
-<div class="panel">
- <h3>Performance Filters</h3>
- <div class="controls">
-  <select id="droFilter">
-   <option value="">All DROs</option>
-  </select>
-  <select id="stateFilter">
-   <option value="">All States</option>
-  </select>
-  <input id="agentSearch" placeholder="Search Agent Name">
-  <button onclick="clearFilters()">Clear Filters</button>
- </div>
+<h2 class="section">Overall Performance</h2>
+<div class="kpis" id="kpis"></div>
+
+<h2 class="section">DRO-wise Performance (High to Low)</h2>
+<div class="dro-grid" id="droCards">
+<div class="empty">Upload your CSV file to see DRO-wise performance.</div>
 </div>
 
-<div class="kpis">
- <div class="kpi"><small>TOTAL AGENTS</small><h2 id="agents">0</h2></div>
- <div class="kpi"><small>TOTAL DONE CASES</small><h2 id="cases">0</h2></div>
- <div class="kpi"><small>AVG PRODUCTIVITY</small><h2 id="productivity">0%</h2></div>
- <div class="kpi"><small>TOTAL DROs</small><h2 id="dros">0</h2></div>
- <div class="kpi"><small>BOOKED CASES</small><h2 id="booked">0</h2></div>
- <div class="kpi"><small>COMPLETION RATE</small><h2 id="completion">0%</h2></div>
+<h2 class="section">Analytics</h2>
+<div class="charts">
+<div class="chart-card">
+<h3>DRO-wise Total Cases</h3>
+<div class="chart-wrap"><canvas id="droChart"></canvas></div>
 </div>
-
-<div class="grid">
-
- <div class="panel">
-  <h3>DRO-wise Average Productivity</h3>
-  <div class="chartbox"><canvas id="droChart"></canvas></div>
- </div>
-
- <div class="panel">
-  <h3>State-wise Total Cases</h3>
-  <div class="chartbox"><canvas id="stateChart"></canvas></div>
- </div>
-
- <div class="panel">
-  <h3>Agent-wise Productivity</h3>
-  <div class="chartbox"><canvas id="agentProductivityChart"></canvas></div>
- </div>
-
- <div class="panel">
-  <h3>Agent-wise Actual Cases</h3>
-  <div class="chartbox"><canvas id="agentCasesChart"></canvas></div>
- </div>
-
+<div class="chart-card">
+<h3>State-wise Cases</h3>
+<div class="chart-wrap"><canvas id="stateChart"></canvas></div>
 </div>
-
-<div class="panel">
- <h3>DRO-wise Performance Summary</h3>
- <div class="tablewrap">
-  <table>
-   <thead>
-    <tr>
-     <th>DRO Name</th><th>Agents</th>
-     <th>Total Cases</th><th>Avg Cases / Agent</th>
-     <th>Avg Productivity</th>
-    </tr>
-   </thead>
-   <tbody id="droTable"></tbody>
-  </table>
- </div>
-</div>
-
-<div class="panel">
- <h3>Individual Agent Performance</h3>
- <div class="tablewrap">
-  <table>
-   <thead>
-    <tr>
-     <th>Rank</th><th>DRO</th><th>State</th>
-     <th>Agent Name</th><th>Booked</th>
-     <th>Done Cases</th><th>Productivity</th>
-    </tr>
-   </thead>
-   <tbody id="agentTable"></tbody>
-  </table>
- </div>
-</div>
-
+<div class="chart-card">
+<h3>Agent Productivity %</h3>
+<div class="chart-wrap"><canvas id="agentChart"></canvas></div>
 </div>
 </div>
+
+<p class="note">
+Calculation: Clinic = 5 points per case; Audio = 4 points per case; 300 points = 100% productivity. CP + CALL are shown separately and are not added to points unless a point value is provided. Productivity is not capped at 100%. Data is calculated from the uploaded CSV.
+</p>
+</main>
 
 <script>
-const DRO_NAMES=[
- "Lakshya","Tushar","Kavita","Akansha",
- "Jitendra","Ravi","Deepti","Shivam","Ishant"
+const ALLOWED=[
+"Shivam Saxena",
+"Jitendra",
+"Deepti",
+"Ishant Gandhi",
+"Ravi"
 ];
 
-let originalData=[];
-let charts={};
-
 const $=id=>document.getElementById(id);
+const charts={};
+let rows=[];
 
-function norm(v){
- return String(v??"").toLowerCase()
- .replace(/[^a-z0-9]/g,"");
+const norm=s=>String(s??"").toLowerCase().replace(/[^a-z0-9]/g,"");
+
+const num=v=>{
+let n=Number(String(v??0).replace(/[,％%₹]/g,"").trim());
+return Number.isFinite(n)?n:0;
+};
+
+function val(r,names){
+let ks=Object.keys(r);
+for(let n of names){
+let k=ks.find(x=>norm(x)===norm(n));
+if(k!==undefined)return r[k];
+}
+for(let n of names){
+let k=ks.find(x=>norm(x).includes(norm(n)));
+if(k!==undefined)return r[k];
+}
+return "";
 }
 
-function findField(row,aliases){
- const keys=Object.keys(row);
- for(const alias of aliases){
-  const key=keys.find(k=>norm(k)===norm(alias));
-  if(key!==undefined)return key;
- }
- return null;
+function nval(r,names){return num(val(r,names));}
+
+function clean(r){
+return {
+dro:String(val(r,["DRO","DRO Name","Reporting DRO","Team Lead","Manager"])).trim(),
+region:String(val(r,["Region","Region Name","District","Area"])).trim(),
+state:String(val(r,["State","State Name"])).trim(),
+agent:String(val(r,["Agent Name","Agent","Agents & Pharmacists","Pharmacist","Employee Name"])).trim(),
+msid:String(val(r,["MS ID","MSID","Employee ID","Agent ID"])).trim(),
+clinic:nval(r,["Clinic Cases","Clinic Cons.","Clinic Consultation","Clinic"]),
+cp:nval(r,["CP + CALL Cases","CP+CALL Cases","CP CALL","CP Cases","CALL Cases"]),
+audio:nval(r,["Audio Cases","Audio Cons.","Audio Consultation","Audio"]),
+total:nval(r,["Total Cases","Cases","Done Cons.","Done Consultations","Done Cases"]),
+points:nval(r,["Productivity Points","Points","Total Points"]),
+given:nval(r,["Productivity %","Productivity","Average Productivity","Avg Productivity"])
+};
 }
 
-function number(v){
- if(v===null||v===undefined)return 0;
- return Number(String(v).replace(/[% ,]/g,""))||0;
+function data(){
+return rows.map(clean)
+.filter(x=>x.dro||x.agent||x.region||x.state)
+.filter(x=>ALLOWED.some(d=>norm(d)===norm(x.dro)))
+.map(x=>({
+...x,
+points:x.points||x.clinic*5+x.audio*4,
+total:x.total||x.clinic+x.cp,
+prod:x.given||((x.points||x.clinic*5+x.audio*4)/300*100)
+}));
 }
 
-function pct(v){
- return String(v??"").includes("%")?number(v):number(v);
+function sum(a){
+let s={clinic:0,cp:0,audio:0,total:0,points:0};
+a.forEach(x=>{
+s.clinic+=x.clinic;
+s.cp+=x.cp;
+s.audio+=x.audio;
+s.total+=x.total;
+s.points+=x.points;
+});
+s.prod=s.points/300*100;
+return s;
 }
 
-function detect(row,aliases){
- const k=findField(row,aliases);
- return k===null?null:k;
+function group(a,key){
+let m={};
+a.forEach(x=>{
+let k=x[key]||"Not specified";
+m[k]??={name:k,total:0,clinic:0,cp:0,audio:0,points:0};
+let g=m[k];
+["total","clinic","cp","audio","points"].forEach(z=>g[z]+=x[z]);
+});
+return Object.values(m);
 }
 
-$("csvFile").addEventListener("change",function(e){
- const file=e.target.files[0];
- if(!file)return;
+function agents(a){
+let m={};
+a.forEach(x=>{
+if(!x.agent)return;
+m[x.agent]??={name:x.agent,msid:x.msid,total:0,points:0,prodVals:[]};
+let g=m[x.agent];
+g.total+=x.total;
+g.points+=x.points;
+if(x.given)g.prodVals.push(x.given);
+});
+return Object.values(m).map(x=>({
+...x,
+prod:x.prodVals.length?
+x.prodVals.reduce((a,b)=>a+b,0)/x.prodVals.length:
+x.points/300*100
+}));
+}
 
- $("message").textContent="Reading CSV...";
+function esc(s){
+return String(s??"").replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+}
 
- Papa.parse(file,{
-  header:true,
-  skipEmptyLines:true,
-  transformHeader:h=>h.trim(),
-  complete:function(result){
-   try{
-    const rows=result.data.filter(r=>Object.values(r).some(v=>String(v??"").trim()));
-    if(!rows.length)throw new Error("CSV is empty.");
+function fmt(n){return Math.round(n).toLocaleString("en-IN");}
+function pct(n){return n.toFixed(1)+"%";}
 
-    const sample=rows[0];
+function render(){
+let a=data();
+let d=$("droFilter").value;
+let r=$("regionFilter").value;
 
-    const fields={
-     dro:detect(sample,["DRO","DRO Name","Team Lead","Reporting DRO","Manager"]),
-     state:detect(sample,["State","State Name","Region State"]),
-     agent:detect(sample,["Agent Name","Agents & Pharmacists","Agent","Pharmacist","Employee Name"]),
-     booked:detect(sample,["Booked Cons.","Booked Consultations","Booked Cases","Booked"]),
-     done:detect(sample,["Done Cons.","Done Consultations","Total Cases","Cases","Done Cases"]),
-     productivity:detect(sample,["Productivity","Productivity %","Average Productivity"])
-    };
+if(d)a=a.filter(x=>norm(x.dro)===norm(d));
+if(r)a=a.filter(x=>norm(x.region)===norm(r));
 
-    if(!fields.agent||!fields.done)
-     throw new Error("Agent Name or Done Cons. column not found. Please check CSV headers.");
+let s=sum(a);
 
-    originalData=rows.map(r=>{
-     const rawDro=fields.dro?String(r[fields.dro]??"").trim():"";
-     const dro=DRO_NAMES.find(d=>norm(d)===norm(rawDro))||"";
-     return {
-      dro:dro,
-      state:fields.state?String(r[fields.state]??"").trim():"Unknown",
-      agent:String(r[fields.agent]??"").trim(),
-      booked:fields.booked?number(r[fields.booked]):0,
-      done:number(r[fields.done]),
-      productivity:fields.productivity?pct(r[fields.productivity]):null
-     };
-    }).filter(r=>r.agent);
+$("kpis").innerHTML=[
+["Total Cases",s.total],
+["Clinic Cases",s.clinic],
+["CP + CALL Cases",s.cp],
+["Audio Cases",s.audio],
+["Productivity Points",s.points],
+["Productivity",pct(s.prod)]
+].map(([l,v])=>`
+<div class="kpi">
+<div class="label">${l}</div>
+<div class="value">${typeof v==="number"?fmt(v):v}</div>
+</div>`).join("");
 
-    if(!originalData.length)throw new Error("No valid agent rows found.");
+let dg=group(a,"dro").sort((x,y)=>y.total-x.total);
 
-    if(!fields.dro){
-     $("message").textContent="Warning: DRO column not found. DRO-wise attribution is unavailable.";
-    }else{
-     $("message").textContent="Loaded "+originalData.length+" agent records successfully.";
-    }
+$("droCards").innerHTML=dg.length?dg.map(g=>{
+let sub=a.filter(x=>norm(x.dro)===norm(g.name));
+let ss=sum(sub);
+let rg=group(sub,"region").sort((x,y)=>y.total-x.total);
+let ag=agents(sub).sort((x,y)=>y.total-x.total);
 
-    populateFilters();
-    $("dashboard").style.display="block";
-    updateDashboard();
+return `
+<article class="dro-card">
+<h3>${esc(g.name)}</h3>
+<div class="summary">${fmt(ss.total)} cases · ${fmt(ss.points)} points · ${pct(ss.prod)} productivity</div>
+<div class="sub">Regions — high to low</div>
+<div class="chips">
+${rg.map(x=>`<span class="chip">${esc(x.name)}: ${fmt(x.total)}</span>`).join("")}
+</div>
+<div class="sub">Agents — high to low</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Agent</th><th>MS ID</th><th>Cases</th><th>Points</th><th>%</th></tr></thead>
+<tbody>
+${ag.map(x=>`
+<tr>
+<td>${esc(x.name)}</td>
+<td>${esc(x.msid||"—")}</td>
+<td>${fmt(x.total)}</td>
+<td>${fmt(x.points)}</td>
+<td>${pct(x.prod)}</td>
+</tr>`).join("")}
+</tbody>
+</table>
+</div>
+</article>`;
+}).join(""):'<div class="empty">Selected DROs ka data CSV mein nahi mila. CSV ke DRO names check karein.</div>';
 
-   }catch(err){
-    originalData=[];
-    $("dashboard").style.display="none";
-    $("message").textContent="Error: "+err.message;
-   }
-  },
-  error:function(err){
-   $("message").textContent="CSV Error: "+err.message;
-  }
- });
+$("status").textContent=
+`Loaded ${rows.length.toLocaleString("en-IN")} rows. Region and agent results are ranked high to low. CSV is processed locally in this browser.`;
+
+makeChart("droChart",group(a,"dro").sort((x,y)=>y.total-x.total),"total");
+makeChart("stateChart",group(a,"state").sort((x,y)=>y.total-x.total).slice(0,18),"total");
+makeAgentChart(agents(a).sort((x,y)=>y.prod-x.prod).slice(0,30));
+}
+
+const colors=[
+"#3b82f6","#14b8a6","#a78bfa","#f59e0b",
+"#ec4899","#06b6d4","#84cc16","#6366f1",
+"#f97316","#22c55e"
+];
+
+function makeChart(id,g,key){
+if(charts[id])charts[id].destroy();
+charts[id]=new Chart($(id),{
+type:"bar",
+data:{
+labels:g.map(x=>x.name),
+datasets:[{
+data:g.map(x=>x[key]),
+backgroundColor:g.map((_,i)=>colors[i%colors.length]),
+borderRadius:5
+}]
+},
+options:opts()
+});
+}
+
+function makeAgentChart(g){
+if(charts.agentChart)charts.agentChart.destroy();
+charts.agentChart=new Chart($("agentChart"),{
+type:"bar",
+data:{
+labels:g.map(x=>x.name),
+datasets:[{
+data:g.map(x=>x.prod),
+backgroundColor:g.map((_,i)=>colors[i%colors.length]),
+borderRadius:5
+}]
+},
+options:opts()
+});
+}
+
+function opts(){
+return {
+responsive:true,
+maintainAspectRatio:false,
+plugins:{legend:{display:false}},
+scales:{
+x:{
+ticks:{color:"#bdcce0",maxRotation:55,minRotation:35},
+grid:{color:"#263b58"}
+},
+y:{
+beginAtZero:true,
+ticks:{color:"#bdcce0"},
+grid:{color:"#263b58"}
+}
+}
+};
+}
+
+function filters(){
+let a=rows.map(clean);
+let ds=[...new Set(a.map(x=>x.dro).filter(x=>ALLOWED.some(d=>norm(d)===norm(x))))].sort();
+let rs=[...new Set(a.map(x=>x.region).filter(Boolean))].sort();
+
+$("droFilter").innerHTML=
+'<option value="">All DROs</option>'+
+ds.map(x=>`<option>${esc(x)}</option>`).join("");
+
+$("regionFilter").innerHTML=
+'<option value="">All Regions</option>'+
+rs.map(x=>`<option>${esc(x)}</option>`).join("");
+}
+
+$("csvFile").addEventListener("change",e=>{
+let f=e.target.files[0];
+if(!f)return;
+
+Papa.parse(f,{
+header:true,
+skipEmptyLines:true,
+complete:r=>{
+rows=r.data;
+filters();
+render();
+if(r.errors.length)
+$("status").textContent+=` (${r.errors.length} parsing warnings)`;
+}
+});
 });
 
-function populateFilters(){
- const dros=[...new Set(originalData.map(r=>r.dro).filter(Boolean))]
-  .sort((a,b)=>DRO_NAMES.indexOf(a)-DRO_NAMES.indexOf(b));
+$("droFilter").addEventListener("change",render);
+$("regionFilter").addEventListener("change",render);
 
- const states=[...new Set(originalData.map(r=>r.state).filter(Boolean))].sort();
+$("resetBtn").addEventListener("click",()=>{
+rows=[];
+$("csvFile").value="";
+$("droFilter").innerHTML='<option value="">All DROs</option>';
+$("regionFilter").innerHTML='<option value="">All Regions</option>';
+$("kpis").innerHTML="";
+$("droCards").innerHTML='<div class="empty">Upload your consultation CSV to view performance.</div>';
 
- $("droFilter").innerHTML='<option value="">All DROs</option>'+
- dros.map(x=>`<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join("");
+Object.values(charts).forEach(c=>c.destroy());
+Object.keys(charts).forEach(k=>delete charts[k]);
 
- $("stateFilter").innerHTML='<option value="">All States</option>'+
- states.map(x=>`<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join("");
-}
-
-function escapeHtml(s){
- return String(s).replace(/[&<>"']/g,c=>({
-  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- }[c]));
-}
-
-["droFilter","stateFilter","agentSearch"].forEach(id=>{
- $(id).addEventListener("input",updateDashboard);
+$("status").textContent="Data reset. Upload a consultation CSV to view your report.";
 });
-
-function getFiltered(){
- const dro=$("droFilter").value;
- const state=$("stateFilter").value;
- const search=$("agentSearch").value.toLowerCase();
-
- return originalData.filter(r=>
-  (!dro||r.dro===dro)&&
-  (!state||r.state===state)&&
-  (!search||r.agent.toLowerCase().includes(search))
- );
-}
-
-function average(arr){
- const vals=arr.filter(v=>v!==null&&!Number.isNaN(v));
- return vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;
-}
-
-function groupBy(arr,key){
- const result={};
- arr.forEach(r=>{
-  const k=r[key]||"Unknown";
-  (result[k]??=[]).push(r);
- });
- return result;
-}
-
-function makeChart(id,type,labels,values,label,horizontal=false){
- if(charts[id])charts[id].destroy();
-
- charts[id]=new Chart($(id),{
-  type:type,
-  data:{
-   labels:labels,
-   datasets:[{
-    label:label,
-    data:values,
-    backgroundColor:"#159b9b",
-    borderColor:"#087b83",
-    borderWidth:1,
-    borderRadius:5
-   }]
-  },
-  options:{
-   responsive:true,
-   maintainAspectRatio:false,
-   indexAxis:horizontal?"y":"x",
-   plugins:{legend:{display:false}},
-   scales:{
-    x:{beginAtZero:true},
-    y:{beginAtZero:true}
-   }
-  }
- });
-}
-
-function updateDashboard(){
- if(!originalData.length)return;
-
- const rows=getFiltered();
-
- const totalDone=rows.reduce((a,r)=>a+r.done,0);
- const totalBooked=rows.reduce((a,r)=>a+r.booked,0);
- const validProd=rows.filter(r=>r.productivity!==null);
- const avgProd=average(validProd.map(r=>r.productivity));
- const uniqueAgents=new Set(rows.map(r=>r.agent));
-
- $("agents").textContent=uniqueAgents.size.toLocaleString("en-IN");
- $("cases").textContent=totalDone.toLocaleString("en-IN");
- $("booked").textContent=totalBooked.toLocaleString("en-IN");
- $("productivity").textContent=avgProd===null?"N/A":avgProd.toFixed(1)+"%";
- $("dros").textContent=new Set(rows.map(r=>r.dro).filter(Boolean)).size;
- $("completion").textContent=totalBooked?(totalDone/totalBooked*100).toFixed(1)+"%":"N/A";
-
- // DRO summary
- const droGroups=groupBy(rows.filter(r=>r.dro),"dro");
- const droStats=Object.entries(droGroups).map(([name,items])=>({
-  name,
-  agents:new Set(items.map(x=>x.agent)).size,
-  cases:items.reduce((a,x)=>a+x.done,0),
-  avgCases:items.reduce((a,x)=>a+x.done,0)/new Set(items.map(x=>x.agent)).size,
-  prod:average(items.map(x=>x.productivity))
- })).sort((a,b)=>b.cases-a.cases);
-
- $("droTable").innerHTML=droStats.map(d=>`
-  <tr>
-   <td><b>${escapeHtml(d.name)}</b></td>
-   <td>${d.agents}</td>
-   <td>${d.cases.toLocaleString("en-IN")}</td>
-   <td>${d.avgCases.toFixed(1)}</td>
-   <td>${d.prod===null?"N/A":d.prod.toFixed(1)+"%"}</td>
-  </tr>`).join("");
-
- makeChart("droChart","bar",
-  droStats.map(d=>d.name),
-  droStats.map(d=>d.prod===null?0:d.prod),
-  "Average Productivity",true
- );
-
- // State-wise
- const stateGroups=groupBy(rows,"state");
- const stateStats=Object.entries(stateGroups).map(([name,items])=>({
-  name,cases:items.reduce((a,x)=>a+x.done,0)
- })).sort((a,b)=>b.cases-a.cases);
-
- makeChart("stateChart","bar",
-  stateStats.map(x=>x.name),
-  stateStats.map(x=>x.cases),
-  "Done Cases",true
- );
-
- // Agent aggregation
- const agentGroups=groupBy(rows,"agent");
- const agents=Object.entries(agentGroups).map(([name,items])=>({
-  name,
-  dro:items[0].dro,
-  state:items[0].state,
-  booked:items.reduce((a,x)=>a+x.booked,0),
-  done:items.reduce((a,x)=>a+x.done,0),
-  prod:average(items.map(x=>x.productivity))
- })).sort((a,b)=>b.done-a.done);
-
- const prodAgents=[...agents].sort((a,b)=>(b.prod??-1)-(a.prod??-1));
-
- makeChart("agentProductivityChart","bar",
-  prodAgents.map(x=>x.name),
-  prodAgents.map(x=>x.prod??0),
-  "Productivity",true
- );
-
- makeChart("agentCasesChart","bar",
-  agents.map(x=>x.name),
-  agents.map(x=>x.done),
-  "Done Cases",true
- );
-
- $("agentTable").innerHTML=agents.map((a,i)=>`
-  <tr>
-   <td>${i+1}</td>
-   <td>${escapeHtml(a.dro||"Not mapped")}</td>
-   <td>${escapeHtml(a.state)}</td>
-   <td><b>${escapeHtml(a.name)}</b></td>
-   <td>${a.booked.toLocaleString("en-IN")}</td>
-   <td><b>${a.done.toLocaleString("en-IN")}</b></td>
-   <td><span class="tag">${a.prod===null?"N/A":a.prod.toFixed(2)+"%"}</span></td>
-  </tr>`).join("");
-}
-
-function clearFilters(){
- $("droFilter").value="";
- $("stateFilter").value="";
- $("agentSearch").value="";
- updateDashboard();
-}
-
-function resetDashboard(){
- originalData=[];
- $("csvFile").value="";
- $("dashboard").style.display="none";
- $("message").textContent="Please upload your CSV file.";
- Object.values(charts).forEach(c=>c.destroy());
- charts={};
-}
 </script>
 </body>
 </html>
