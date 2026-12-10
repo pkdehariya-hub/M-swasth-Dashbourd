@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prahlad Kumar | M-Swasth Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#e8eef9;font-family:Arial,sans-serif}
+header{padding:24px 30px;background:#111d32;border-bottom:1px solid #263650}
+header h1{margin:0;font-size:25px}
+header p{color:#9aacc6;margin:8px 0 0}
+main{padding:25px;max-width:1500px;margin:auto}
+.tools{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+select,input,button{padding:11px;border-radius:8px;border:1px solid #334765;background:#17253b;color:white}
+button{background:#2563eb;cursor:pointer}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
+.card,.panel{background:#142239;border:1px solid #263c5c;border-radius:13px;padding:20px}
+.card small{color:#9aacc6}
+.card h2{font-size:28px;margin:12px 0 0;color:#60a5fa}
+.section{margin:25px 0 14px;font-size:19px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.panel h3{font-size:16px;margin-top:0}
+.chartbox{height:270px}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{padding:13px;text-align:left;border-bottom:1px solid #293b55}
+th{color:#60a5fa}
+.tablewrap{overflow-x:auto}
+.note{color:#9aacc6;font-size:12px;margin-top:20px}
+</style>
+</head>
+<body>
+<header>
+<h1>Prahlad Kumar</h1>
+<p>M-Swasth | Performance & Analytics Dashboard</p>
+</header>
+<main>
+<div class="tools">
+<select id="unit">
+<option value="All">All Units</option>
+<option>Unit-1</option><option>Unit-2</option>
+</select>
+<select id="region">
+<option value="All">All Regions</option>
+</select>
+<select id="month">
+<option value="All">All Months</option>
+</select>
+<label style="padding:8px">Upload CSV:
+<input type="file" id="upload" accept=".csv">
+</label>
+<button onclick="resetData()">Reset Demo Data</button>
+</div>
+
+<h2 class="section">Performance Overview</h2>
+<div class="cards">
+<div class="card"><small>Total Consultations</small><h2 id="total">0</h2></div>
+<div class="card"><small>Video Consultations</small><h2 id="video">0</h2></div>
+<div class="card"><small>Camp Consultations</small><h2 id="camp">0</h2></div>
+<div class="card"><small>Active Agents</small><h2 id="agents">0</h2></div>
+<div class="card"><small>Doctor Productivity</small><h2 id="doctor">0</h2></div>
+<div class="card"><small>Escalations</small><h2 id="escalations">0</h2></div>
+</div>
+
+<h2 class="section">Analytics & Performance</h2>
+<div class="charts">
+<div class="panel"><h3>Monthly Consultations</h3><div class="chartbox"><canvas id="monthly"></canvas></div></div>
+<div class="panel"><h3>Video vs Camp</h3><div class="chartbox"><canvas id="medium"></canvas></div></div>
+<div class="panel"><h3>Region-wise Performance</h3><div class="chartbox"><canvas id="regional"></canvas></div></div>
+<div class="panel"><h3>Unit Comparison</h3><div class="chartbox"><canvas id="units"></canvas></div></div>
+</div>
+
+<h2 class="section">Region-wise Report</h2>
+<div class="panel tablewrap">
+<table>
+<thead><tr>
+<th>Region</th><th>Unit</th><th>Month</th>
+<th>Consultations</th><th>Video</th><th>Camp</th>
+<th>Agents</th><th>Pharma</th><th>Escalations</th>
+</tr></thead>
+<tbody id="report"></tbody>
+</table>
+</div>
+<p class="note">Note: Initial figures are sample data for demonstration. Upload your actual CSV report to view real performance.</p>
+</main>
+
+<script>
+const demo=[
+{Region:"Jabalpur",Unit:"Unit-1",Month:"October",Consultations:1200,Video:800,Camp:400,Agents:30,Doctor:90,Pharma:85,Escalations:12},
+{Region:"Sagar",Unit:"Unit-1",Month:"October",Consultations:950,Video:650,Camp:300,Agents:25,Doctor:85,Pharma:80,Escalations:9},
+{Region:"Bhopal",Unit:"Unit-2",Month:"October",Consultations:1400,Video:900,Camp:500,Agents:35,Doctor:95,Pharma:90,Escalations:15},
+{Region:"Indore",Unit:"Unit-2",Month:"October",Consultations:1100,Video:700,Camp:400,Agents:28,Doctor:88,Pharma:86,Escalations:10},
+{Region:"Jabalpur",Unit:"Unit-1",Month:"November",Consultations:1500,Video:1000,Camp:500,Agents:32,Doctor:92,Pharma:89,Escalations:8},
+{Region:"Sagar",Unit:"Unit-1",Month:"November",Consultations:1150,Video:750,Camp:400,Agents:26,Doctor:87,Pharma:84,Escalations:7},
+{Region:"Bhopal",Unit:"Unit-2",Month:"November",Consultations:1600,Video:1000,Camp:600,Agents:36,Doctor:96,Pharma:93,Escalations:11},
+{Region:"Indore",Unit:"Unit-2",Month:"November",Consultations:1300,Video:850,Camp:450,Agents:29,Doctor:91,Pharma:88,Escalations:9}
+];
+let data=demo.map(x=>({...x}));
+let charts={};
+function sum(rows,key){return rows.reduce((a,x)=>a+Number(x[key]||0),0)}
+function makeChart(id,type,labels,values){
+if(charts[id])charts[id].destroy();
+charts[id]=new Chart(document.getElementById(id),{
+type,data:{labels,datasets:[{label:"Consultations",data:values,
+backgroundColor:["#3b82f6","#14b8a6","#a78bfa","#f59e0b","#ec4899"],
+borderColor:"#60a5fa",borderWidth:2,borderRadius:5}]},
+options:{responsive:true,maintainAspectRatio:false,
+plugins:{legend:{labels:{color:"#dce8fa"}}},
+scales:type==="doughnut"?{}:{
+x:{ticks:{color:"#b9c9df"},grid:{color:"#263650"}},
+y:{ticks:{color:"#b9c9df"},grid:{color:"#263650"}}
+}}
+});
+}
+function fillFilters(){
+let r=document.getElementById("region"),m=document.getElementById("month");
+let oldR=r.value,oldM=m.value;
+r.innerHTML='<option value="All">All Regions</option>';
+[...new Set(data.map(x=>x.Region))].forEach(v=>r.add(new Option(v,v)));
+m.innerHTML='<option value="All">All Months</option>';
+[...new Set(data.map(x=>x.Month))].forEach(v=>m.add(new Option(v,v)));
+r.value=[...r.options].some(x=>x.value===oldR)?oldR:"All";
+m.value=[...m.options].some(x=>x.value===oldM)?oldM:"All";
+}
+function update(){
+let rows=data.filter(x=>
+(document.getElementById("unit").value==="All"||x.Unit===document.getElementById("unit").value)&&
+(document.getElementById("region").value==="All"||x.Region===document.getElementById("region").value)&&
+(document.getElementById("month").value==="All"||x.Month===document.getElementById("month").value));
+["Consultations","Video","Camp","Agents","Doctor","Escalations"].forEach((k,i)=>{
+document.getElementById(["total","video","camp","agents","doctor","escalations"][i]).textContent=sum(rows,k).toLocaleString("en-IN");
+});
+let months=[...new Set(rows.map(x=>x.Month))];
+makeChart("monthly","bar",months,months.map(m=>sum(rows.filter(x=>x.Month===m),"Consultations")));
+makeChart("medium","doughnut",["Video","Camp"],[sum(rows,"Video"),sum(rows,"Camp")]);
+let regions=[...new Set(rows.map(x=>x.Region))];
+makeChart("regional","bar",regions,regions.map(r=>sum(rows.filter(x=>x.Region===r),"Consultations")));
+makeChart("units","bar",["Unit-1","Unit-2"],["Unit-1","Unit-2"].map(u=>sum(rows.filter(x=>x.Unit===u),"Consultations")));
+document.getElementById("report").innerHTML=rows.map(x=>`<tr>
+<td>${x.Region}</td><td>${x.Unit}</td><td>${x.Month}</td>
+<td>${x.Consultations}</td><td>${x.Video}</td><td>${x.Camp}</td>
+<td>${x.Agents}</td><td>${x.Pharma}</td><td>${x.Escalations}</td></tr>`).join("");
+}
+["unit","region","month"].forEach(id=>document.getElementById(id).addEventListener("change",update));
+function resetData(){data=demo.map(x=>({...x}));fillFilters();update();}
+document.getElementById("upload").addEventListener("change",async e=>{
+let file=e.target.files[0];if(!file)return;
+let lines=(await file.text()).trim().split(/\r?\n/);
+let headers=lines.shift().split(",").map(x=>x.trim());
+let required=["Region","Unit","Month","Consultations","Video","Camp","Agents","Doctor","Pharma","Escalations"];
+if(!required.every(x=>headers.includes(x))){alert("CSV headers do not match. Please check the required columns.");return;}
+data=lines.filter(Boolean).map(line=>{
+let cells=line.split(",");
+let obj={};headers.forEach((h,i)=>obj[h]=cells[i]?.trim()||"");
+return obj;
+});
+fillFilters();update();
+alert("CSV uploaded successfully!");
+});
+fillFilters();update();
+</script>
+</body>
+</html>
