@@ -42,11 +42,10 @@ th{color:#60a5fa}
 <div class="tools">
 <select id="droFilter"><option value="All">All DROs</option></select>
 <select id="regionFilter"><option value="All">All Regions</option></select>
-<select id="monthFilter"><option value="All">All Months</option></select>
 <label style="padding:7px">Upload Consultation CSV: <input type="file" id="upload" accept=".csv,text/csv"></label>
 <button id="reset">Reset Demo Data</button>
 </div>
-<div id="message">Upload the original M-Swasth Consultation KPI CSV. The dashboard reads Med Agent and Med Agent Emp Code, then groups cases by the DRO/region/agent mapping below.</div>
+<div id="message">Upload the original M-Swasth Consultation KPI CSV. The dashboard reads Med Agent and Med Agent Emp Code, groups cases by your DRO/region/agent mapping, and does not use EMR State for region-state reporting.</div>
 
 <h2 class="section">Overall Performance</h2>
 <div class="cards">
@@ -85,13 +84,18 @@ const assignments = [
  {dro:"Ishant Gandhi",regions:["Mirzapur","Deoghar","Saran","East Champaran"],agents:[["Harivansh","MS00637"],["Isha","MS00054"],["Sushma","MS00033"],["Ayushi","MS01370"],["Ashok","MS02549"]]}
 ];
 const stateMap = {
- "mirzapur":"UP","ballia":"BIHAR","kaimur rohtas":"BIHAR","saran":"BIHAR","chandouli":"UP",
- "siwan":"BIHAR","sarguja":"CG","muzaffarpur":"BIHAR","east champaran":"BIHAR","tikamgarh":"MP",
- "jashpur":"CG","bilaspur":"CG","girdhi":"JHARKHAND","satna":"MP","raigarh":"CG",
- "madhepura":"BIHAR","deoghar":"ODISA"
+ "mirzapur":"Uttar Pradesh","ballia":"Bihar","kaimurrohtas":"Bihar","saran":"Bihar","chandauli":"Uttar Pradesh","chandouli":"Uttar Pradesh",
+ "siwan":"Bihar","sarguja":"Chhattisgarh","muzaffarpur":"Bihar","eastchamparan":"Bihar","tikamgarh":"Madhya Pradesh",
+ "jashpur":"Chhattisgarh","bilaspur":"Chhattisgarh","giridih":"Jharkhand","girdhi":"Jharkhand","satna":"Madhya Pradesh","raigarh":"Chhattisgarh",
+ "madhepura":"Bihar","deoghar":"Odisha"
 };
 const norm=s=>String(s??"").toLowerCase().replace(/[^a-z0-9]/g,"");
 const clean=s=>String(s??"").trim();
+const canonicalRegion = v => {
+ const k=norm(v);
+ const aliases={"giridih":"Girdhi","girdhi":"Girdhi","chandauli":"Chandouli","chandouli":"Chandouli","kaimurrohtas":"Kaimur Rohtas","deogarh":"Deoghar","deoghar":"Deoghar","madhepura":"Madhepura","muzaffarpur":"Muzaffarpur","raigarh":"Raigarh","satna":"Satna","sarguja":"Sarguja","tikamgarh":"Tikamgarh","sonebhadra":"Sonebhadra"};
+ return aliases[k] || clean(v);
+};
 const allAgents=assignments.flatMap(d=>d.agents.map(a=>({name:a[0],id:a[1],dro:d.dro,regions:d.regions})));
 let rawRows=[], charts={};
 const demoRows = [];
@@ -126,7 +130,7 @@ function getDRO(region,agent){
 }
 function normalizedRows(){
  return rawRows.map(r=>{
-  const agent=getAgent(r), region=clean(r.Region)||"Unknown";
+  const agent=getAgent(r), region=canonicalRegion(r.Region)||"Unknown";
   return {...r,AgentDisplay:agent.name,AgentID:agent.id||r.EmpCode||"—",DRO:getDRO(region,agent),State:stateMap[norm(region)]||"Not mapped"};
  });
 }
@@ -156,8 +160,7 @@ function importCSV(text){
 function filterRows(){
  const d=normalizedRows();
  return d.filter(r=>($("droFilter").value==="All"||r.DRO===$("droFilter").value)&&
- ($("regionFilter").value==="All"||r.Region===$("regionFilter").value)&&
- ($("monthFilter").value==="All"||r.Month===$("monthFilter").value));
+ ($("regionFilter").value==="All"||r.Region===$("regionFilter").value));
 }
 function tally(rows){
  const clinic=rows.filter(r=>classify(r)==="clinic").length;
@@ -177,12 +180,11 @@ function makeChart(id,type,labels,values){
  charts[id]=new Chart($(id),{type,data:{labels,datasets:[{label:"Cases / %",data:values,backgroundColor:["#3b82f6","#14b8a6","#a78bfa","#f59e0b","#ec4899","#06b6d4","#84cc16"],borderColor:"#60a5fa",borderWidth:1,borderRadius:4}]},
  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:type==="doughnut",labels:{color:"#dce8fa"}}},scales:type==="doughnut"?{}:{x:{ticks:{color:"#b9c9df"},grid:{color:"#263650"}},y:{beginAtZero:true,ticks:{color:"#b9c9df"},grid:{color:"#263650"}}}}});
 }
-function fillFilters(rows){
+function fillFilters(){
  const opts=(id,values,label)=>{const el=$(id),old=el.value;el.innerHTML=`<option value="All">${label}</option>`;[...new Set(values)].sort().forEach(v=>el.add(new Option(v,v)));el.value=[...el.options].some(o=>o.value===old)?old:"All";};
  const d=normalizedRows();
  opts("droFilter",d.map(r=>r.DRO),"All DROs");
  opts("regionFilter",d.map(r=>r.Region),"All Regions");
- opts("monthFilter",d.map(r=>r.Month),"All Months");
 }
 function render(){
  const rows=filterRows(),t=tally(rows);
@@ -195,25 +197,29 @@ function render(){
  const droRows=assignments.map(d=>({dro:d.dro,rows:rows.filter(r=>r.DRO===d.dro)})).map(x=>({...x,...tally(x.rows)})).sort((a,b)=>b.total-a.total);
  $("droSections").innerHTML=droRows.map(d=>{
   const regionGroups=groupCount(d.rows,"Region");
-  const agentsMap=new Map();
-  d.rows.forEach(r=>{const key=norm(r.AgentID)+"|"+norm(r.AgentDisplay);if(!agentsMap.has(key))agentsMap.set(key,{name:r.AgentDisplay,id:r.AgentID,rows:[]});agentsMap.get(key).rows.push(r);});
-  const agentRows=[...agentsMap.values()].map(a=>({...a,...tally(a.rows)})).sort((a,b)=>b.total-a.total);
+  const agentRows=assignments.find(x=>x.dro===d.dro).agents.map(([name,id])=>{
+   const matched=d.rows.filter(r=>norm(r.AgentID)===norm(id));
+   return {name,id,rows:matched,...tally(matched)};
+  }).sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name));
   return `<section class="drobox"><h3>${esc(d.dro)}</h3><div class="muted">${d.total} cases · ${d.points} points · ${d.pct.toFixed(1)}% productivity</div>
   <h4>Regions — high to low</h4><div>${regionGroups.map(([name,n])=>`<span class="pill">${esc(name)}: ${n}</span>`).join("")||"No cases"}</div>
   <h4>Agents — high to low</h4><div class="tablewrap"><table><thead><tr><th>Agent</th><th>MS ID</th><th>Cases</th><th>Points</th><th>%</th></tr></thead><tbody>${agentRows.map(a=>`<tr><td>${esc(a.name)}</td><td>${esc(a.id)}</td><td>${a.total}</td><td>${a.points}</td><td>${a.pct.toFixed(1)}%</td></tr>`).join("")||"<tr><td colspan='5'>No matching cases</td></tr>"}</tbody></table></div></section>`;
  }).join("");
  const regionGroups=groupCount(rows,"Region").map(([region,total])=>{const rr=rows.filter(r=>r.Region===region),x=tally(rr);return {region,total,state:stateMap[norm(region)]||"Not mapped",dro:rr[0]?.DRO||"Unmapped",...x};});
  $("regionReport").innerHTML=tableRows(regionGroups,[r=>r.region,r=>r.state,r=>r.dro,r=>r.total,r=>r.clinic,r=>r.cpCall,r=>r.audio]);
- const ag=new Map();rows.forEach(r=>{const key=norm(r.AgentID)+"|"+norm(r.AgentDisplay);if(!ag.has(key))ag.set(key,{name:r.AgentDisplay,id:r.AgentID,dro:r.DRO,regions:new Set(),rows:[]});const a=ag.get(key);a.regions.add(r.Region);a.rows.push(r);});
- const agentGroups=[...ag.values()].map(a=>({...a,...tally(a.rows),region:[...a.regions].join(", ")})).sort((a,b)=>b.total-a.total);
+ const agentGroups=assignments.flatMap(d=>d.agents.map(([name,id])=>{
+  const matched=rows.filter(r=>norm(r.AgentID)===norm(id));
+  const regions=[...new Set(matched.map(r=>r.Region))];
+  return {name,id,dro:d.dro,regions:new Set(regions),rows:matched,...tally(matched),region:regions.join(", ")||d.regions.join(", ")};
+ })).filter(a=>$("droFilter").value==="All"||a.dro===$("droFilter").value).sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name));
  $("agentReport").innerHTML=tableRows(agentGroups,[r=>r.name,r=>r.id,r=>r.dro,r=>r.region,r=>r.total,r=>r.clinic,r=>r.cpCall,r=>r.audio,r=>r.points,r=>r.pct.toFixed(1)+"%"]);
  makeChart("droChart","bar",droRows.map(x=>x.dro),droRows.map(x=>x.total));
  makeChart("regionChart","bar",regionGroups.slice(0,15).map(x=>x.region),regionGroups.slice(0,15).map(x=>x.total));
  makeChart("agentChart","bar",agentGroups.slice(0,15).map(x=>x.name),agentGroups.slice(0,15).map(x=>Number(x.pct.toFixed(1))));
 }
 $("upload").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;try{importCSV(await f.text());alert("CSV uploaded successfully.");}catch(err){alert(err.message);$("message").textContent=err.message;}e.target.value="";});
-["droFilter","regionFilter","monthFilter"].forEach(id=>$(id).addEventListener("change",render));
-$("reset").addEventListener("click",()=>{rawRows=[];["droFilter","regionFilter","monthFilter"].forEach(id=>$(id).innerHTML='<option value="All">All</option>');render();$("message").textContent="No CSV loaded. Upload your original M-Swasth Consultation KPI CSV to show actual cases.";});
+["droFilter","regionFilter"].forEach(id=>$(id).addEventListener("change",render));
+$("reset").addEventListener("click",()=>{rawRows=[];["droFilter","regionFilter"].forEach(id=>$(id).innerHTML='<option value="All">All</option>');render();$("message").textContent="No CSV loaded. Upload your original M-Swasth Consultation KPI CSV to show actual cases.";});
 fillFilters([]);render();
 </script>
 </body></html>
