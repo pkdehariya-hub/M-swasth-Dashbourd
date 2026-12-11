@@ -1,35 +1,67 @@
+function cleanEmpCode(v) {
+  return String(v ?? '')
+    .normalize('NFKC')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .trim();
+}
 
-<div class="filters">
-  <div>
-    <label>Month</label>
-    <select id="month" multiple size="3"></select>
-  </div>
+function enrich(r) {
+  const code = cleanEmpCode(get(r, [
+    'Med Agent Emp Code',
+    'Med Agent Emp. Code',
+    'Med Agent Employee Code'
+  ]));
 
-  <div>
-    <label>DRO</label>
-    <select id="dro" multiple size="3"></select>
-  </div>
+  let agent = '';
+  let dro = 'Unmapped';
 
-  <div>
-    <label>Agent</label>
-    <select id="agent" multiple size="3"></select>
-  </div>
+  for (const [d, map] of Object.entries(AGENTS)) {
+    const matchedCode = Object.keys(map).find(
+      c => cleanEmpCode(c) === code
+    );
 
-  <div>
-    <label>Region</label>
-    <select id="region" multiple size="3"></select>
-  </div>
+    if (matchedCode) {
+      agent = map[matchedCode];
+      dro = d;
+      break;
+    }
+  }
 
-  <div>
-    <label>Product</label>
-    <select id="product" multiple size="3"></select>
-  </div>
+  const region = String(get(r, ['Region Name']) ?? '').trim();
+  const regionKey = region.toUpperCase();
 
-  <div>
-    <label>Doctor</label>
-    <select id="doctor" multiple size="3"></select>
-  </div>
+  const rd = Object.entries(REGION_DRO).find(
+    ([name]) => name.trim().toUpperCase() === regionKey
+  )?.[1] || '';
 
-  <button class="btn secondary" id="reset">Reset Filters</button>
-  <button class="btn" id="export">Export Current Data</button>
-</div>
+  if (!agent && rd) dro = rd;
+
+  const type = String(get(r, ['Type']) ?? '').trim().toUpperCase();
+
+  const category = ['CP', 'CALL'].includes(type)
+    ? 'AUDIO'
+    : ['CLINIC', 'VIDEO'].includes(type)
+      ? 'GMEET'
+      : 'UNKNOWN';
+
+  const dt = parseDate(get(r, ['Date']));
+  const appt = dateTime(get(r, ['Appt Time']));
+
+  return {
+    ...r,
+    _code: code,
+    _agent: agent || 'Unmapped',
+    _dro: dro,
+    _region: region,
+    _category: category,
+    _points: category === 'AUDIO' ? 4 : category === 'GMEET' ? 5 : 0,
+    _month: dt
+      ? `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`
+      : 'Unknown',
+    _appt: appt,
+    _date: dt,
+    _regionDro: rd,
+    _mismatch: !!(rd && dro !== 'Unmapped' && rd !== dro)
+  };
+}
