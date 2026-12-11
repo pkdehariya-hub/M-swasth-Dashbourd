@@ -1,416 +1,65 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Consultation KPI Dashboard</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#f3f5f9;font-family:Arial;color:#263246}
-header{background:#25354b;color:white;padding:22px}
-header h1{margin:0;font-size:25px}
-header p{margin:7px 0 0;color:#d9e1ed}
-main{max-width:1600px;margin:auto;padding:18px}
-.panel,.metric{background:white;border:1px solid #e3e8ef;border-radius:11px;padding:16px;margin-bottom:15px}
-h2{font-size:18px;margin:0 0 13px}
-.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
-label{display:block;font-size:12px;font-weight:bold;margin-bottom:5px;color:#66758a}
-select,input{width:100%;padding:10px;border:1px solid #d5dce6;border-radius:7px;background:white}
-button{padding:10px 14px;border:0;border-radius:7px;background:#f07824;color:white;font-weight:bold;cursor:pointer}
-button.secondary{background:#34445d}
-.upload{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:15px 0}
-.metric small{font-weight:bold;color:#718096}
-.metric strong{display:block;font-size:25px;margin-top:8px}
-.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}
-.tabs button{background:#e5eaf1;color:#34445d}
-.tabs button.active{background:#f07824;color:white}
-.section{display:none}
-.section.active{display:block}
-.table-wrap{overflow:auto;max-height:650px;border:1px solid #e5e9ef;border-radius:8px}
-table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}
-th,td{padding:9px 11px;border-bottom:1px solid #e9edf2;text-align:center}
-th{background:#34445d;color:white;position:sticky;top:0}
-td:first-child,th:first-child{text-align:left}
-tr:nth-child(even){background:#f8fafc}
-.note{font-size:12px;color:#718096;line-height:1.5}
-.status{font-size:13px;margin-top:10px;color:#187345}
-.error{color:#b42318}
-.right{text-align:right;margin:10px 0}
-@media(max-width:600px){main{padding:10px}header{padding:17px}}
-</style>
-</head>
-<body>
-<header>
-<h1>Consultation KPI Dashboard</h1>
-<p>Partner-wise | Region-wise | DRO-wise | Agent & Doctor Hourly Reports</p>
-</header>
-<main>
-<div class="panel">
-<h2>Upload Consultation CSV</h2>
-<div class="upload">
-<input type="file" id="fileInput" accept=".csv,text/csv">
-<button onclick="document.getElementById('fileInput').click()">Upload CSV</button>
-<button class="secondary" onclick="resetAll()">Reset</button>
-</div>
-<div id="status" class="note">Upload your Consultation KPIs CSV file.</div>
-</div>
-
-<div class="panel">
-<h2>Dashboard Filters</h2>
-<div class="filters">
-<div><label>Month</label><select id="monthFilter"><option value="">All Months</option></select></div>
-<div><label>Date</label><select id="dateFilter"><option value="">All Dates</option></select></div>
-<div><label>Region</label><select id="regionFilter"><option value="">All Regions</option></select></div>
-<div><label>DRO</label><select id="droFilter"><option value="">All DROs</option></select></div>
-<div><label>Agent</label><select id="agentFilter"><option value="">All Mapped Agents</option></select></div>
-<div><label>Doctor</label><select id="doctorFilter"><option value="">All Doctors</option></select></div>
-</div>
-</div>
-
-<div class="cards">
-<div class="metric"><small>Total Cases</small><strong id="totalCases">0</strong></div>
-<div class="metric"><small>Clinic</small><strong id="clinicCases">0</strong></div>
-<div class="metric"><small>CP</small><strong id="cpCases">0</strong></div>
-<div class="metric"><small>Call</small><strong id="callCases">0</strong></div>
-<div class="metric"><small>Video</small><strong id="videoCases">0</strong></div>
-<div class="metric"><small>Mapped Agents</small><strong id="agentCount">26</strong></div>
-</div>
-
-<div class="tabs">
-<button class="active" data-tab="overview">Main Dashboard</button>
-<button data-tab="hourly">Hourly Reports</button>
-<button data-tab="productivity">Agent Productivity</button>
-<button data-tab="region">Region & DRO</button>
-<button data-tab="doctor">Doctor Report</button>
-</div>
-
-<div id="overview" class="section active">
-<div class="panel"><h2>Consultation Type Summary</h2><div id="typeTable" class="table-wrap"></div></div>
-<div class="panel"><h2>Region-wise Cases</h2><div id="overviewRegion" class="table-wrap"></div></div>
-<div class="panel"><h2>DRO-wise Cases</h2><div id="overviewDRO" class="table-wrap"></div></div>
-</div>
-
-<div id="hourly" class="section">
-<div class="panel">
-<h2>Agent Hourly Report</h2>
-<p class="note">Only 26 mapped agents. Appointment hours: 7 AM to 7 PM.</p>
-<div class="right"><button onclick="exportTable('agentHourly','Agent_Hourly.csv')">Export Agent Report</button></div>
-<div id="agentHourly" class="table-wrap"></div>
-</div>
-<div class="panel">
-<h2>Doctor Hourly Report</h2>
-<div class="right"><button onclick="exportTable('doctorHourly','Doctor_Hourly.csv')">Export Doctor Report</button></div>
-<div id="doctorHourly" class="table-wrap"></div>
-</div>
-</div>
-
-<div id="productivity" class="section">
-<div class="panel">
-<h2>Agent Productivity Report</h2>
-<p class="note">AUDIO = CP + CALL (4 points each). GMEET = CLINIC + VIDEO (5 points each). Productivity = Points / 300 × 100.</p>
-<div class="right"><button onclick="exportTable('productivityTable','Agent_Productivity.csv')">Export Productivity</button></div>
-<div id="productivityTable" class="table-wrap"></div>
-</div>
-</div>
-
-<div id="region" class="section">
-<div class="panel"><h2>Region-wise Performance</h2><div id="regionTable" class="table-wrap"></div></div>
-<div class="panel"><h2>DRO-wise Performance</h2><div id="droTable" class="table-wrap"></div></div>
-<div class="panel"><h2>Branch-wise Cases with DRO</h2><div id="branchTable" class="table-wrap"></div></div>
-</div>
-
-<div id="doctor" class="section">
-<div class="panel"><h2>Doctor-wise Consultation Report</h2><div id="doctorTable" class="table-wrap"></div></div>
-</div>
-</main>
-
-<script>
-"use strict";
-
-const agentGroups={
-Shivam:{
-MS00050:"Ashish Yadav",MS00857:"Burhan",MS02383:"Chandrabhanu",
-MS00466:"Kamni Sharma",MS01206:"Shalini"
-},
-Jitendra:{
-MS00405:"Saurav Pal",MS01213:"Md Anas",MS00067:"Renu Gupta",
-MS02491:"Shivam Verma",MS02312:"Jogendra"
-},
-Ishant:{
-MS00033:"Sushma",MS00054:"Isha",MS02549:"Ashok",
-MS00637:"Hariwansh",MS00180:"Smurti Shahoo",MS01370:"Ayushi"
-},
-Deepti:{
-MS00633:"Renu Rani",MS00417:"Rajni",MS01034:"Garvit Jha",
-MS01386:"Roshni Prajapati",MS00470:"Pooja Chouhan",MS01266:"Puja Rathore"
-},
-Ravi:{
-MS01219:"Amit",MS00735:"Rajendra",MS00462:"Apurva",MS00713:"Jyoti"
-}
-};
-
-const branchDRO={
-BALLIA:"Deepti",RAIGARH:"Deepti",TIKAMGARH:"Deepti",
-CHANDAULI:"Ravi",GIRIDIH:"Ravi",SATNA:"Ravi",
-DEOGHAR:"Ishant","EAST CHAMPARAN":"Ishant",MIRZAPUR:"Ishant",SARAN:"Ishant",
-JASHPUR:"Jitendra",SIWAN:"Jitendra",BILASPUR:"Jitendra",
-"KAIMUR-ROHTAS":"Shivam","KAIMUR ROHTAS":"Shivam",
-MUZAFFARPUR:"Shivam",SARGUJA:"Shivam",MADHEPURA:"Shivam"
-};
-
-const allAgents=[];
-Object.entries(agentGroups).forEach(([dro,agents])=>{
-Object.entries(agents).forEach(([code,name])=>allAgents.push({dro,code,name}));
-});
-const agentByCode=Object.fromEntries(allAgents.map(a=>[a.code,a]));
-
-let rawRows=[];
-const $=id=>document.getElementById(id);
-const norm=s=>String(s??"").replace(/^\uFEFF/,"").trim().toLowerCase().replace(/[^a-z0-9]/g,"");
-
-function parseCSV(text){
-const lines=[];
-let row=[],cell="",quoted=false;
-for(let i=0;i<text.length;i++){
-const c=text[i],next=text[i+1];
-if(c==='"'){
-if(quoted&&next==='"'){cell+='"';i++;}
-else quoted=!quoted;
-}else if(c===","&&!quoted){
-row.push(cell);cell="";
-}else if((c==="\n"||c==="\r")&&!quoted){
-if(c==="\r"&&next==="\n")i++;
-row.push(cell);cell="";
-if(row.some(x=>String(x).trim()))lines.push(row);
-row=[];
-}else cell+=c;
-}
-row.push(cell);
-if(row.some(x=>String(x).trim()))lines.push(row);
-return lines;
+function cleanEmpCode(v){
+  return String(v ?? '')
+    .normalize('NFKC')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g,'')
+    .trim();
 }
 
-function loadCSV(text){
-const lines=parseCSV(text);
-let hi=-1;
-for(let i=0;i<Math.min(lines.length,30);i++){
-const keys=lines[i].map(norm);
-if(keys.includes("docconsult")&&keys.includes("medagentempcode")&&keys.includes("appttime")){
-hi=i;break;
-}
-}
-if(hi<0)throw new Error("CSV header not found. Please upload the original Consultation KPIs CSV.");
+function enrich(r){
+  const code = cleanEmpCode(get(r,[
+    'Med Agent Emp Code',
+    'Med Agent Emp. Code',
+    'Med Agent Employee Code'
+  ]));
 
-const headers=lines[hi].map(norm);
-rawRows=lines.slice(hi+1).filter(line=>line.some(v=>String(v).trim())).map(line=>{
-const o={};
-headers.forEach((h,i)=>o[h]=line[i]??"");
-return o;
-});
-if(!rawRows.length)throw new Error("CSV has no data records.");
+  let agent = '';
+  let dro = 'Unmapped';
 
-$("status").textContent="Successfully loaded "+rawRows.length.toLocaleString()+" records.";
-$("status").className="status";
-refreshFilters();
-render();
+  for(const [d,map] of Object.entries(AGENTS)){
+    const matchedCode = Object.keys(map).find(
+      c => cleanEmpCode(c) === code
+    );
+
+    if(matchedCode){
+      agent = map[matchedCode];
+      dro = d;
+      break;
+    }
+  }
+
+  const region = String(get(r,['Region Name'])).trim();
+  const rd = REGION_DRO[region] ||
+    REGION_DRO[region.toUpperCase()] || '';
+
+  if(!agent && rd) dro = rd;
+
+  const type = String(get(r,['Type'])).trim().toUpperCase();
+  const category = ['CP','CALL'].includes(type)
+    ? 'AUDIO'
+    : ['CLINIC','VIDEO'].includes(type)
+    ? 'GMEET'
+    : 'UNKNOWN';
+
+  const dt = parseDate(get(r,['Date']));
+  const appt = dateTime(get(r,['Appt Time']));
+
+  return {
+    ...r,
+    _code: code,
+    _agent: agent || 'Unmapped',
+    _dro: dro,
+    _region: region,
+    _category: category,
+    _points: category === 'AUDIO' ? 4 :
+             category === 'GMEET' ? 5 : 0,
+    _month: dt
+      ? `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}`
+      : 'Unknown',
+    _appt: appt,
+    _date: dt,
+    _regionDro: rd,
+    _mismatch: !!(rd && dro !== 'Unmapped' && rd !== dro)
+  };
 }
-
-$("fileInput").addEventListener("change",async e=>{
-const file=e.target.files[0];
-if(!file)return;
-try{loadCSV(await file.text());}
-catch(err){$("status").textContent=err.message;$("status").className="note error";}
-});
-
-function get(r,...names){
-for(const n of names){
-const k=norm(n);
-if(Object.prototype.hasOwnProperty.call(r,k))return String(r[k]??"").trim();
-}
-return "";
-}
-function dateOf(r){return get(r,"Date","Appt Time").slice(0,10);}
-function monthOf(r){return dateOf(r).slice(0,7);}
-function apptOf(r){return get(r,"Appt Time","Date");}
-function typeOf(r){return get(r,"Type").toUpperCase();}
-function agentInfo(r){return agentByCode[get(r,"Med Agent Emp Code").toUpperCase()]||null;}
-function regionOf(r){return get(r,"Region Name")||"Unassigned";}
-function branchOf(r){return get(r,"Branch Name")||"Unassigned";}
-function droOf(r){
-const a=agentInfo(r);
-return a?a.dro:(branchDRO[branchOf(r).toUpperCase()]||"Unmapped");
-}
-function doctorOf(r){return get(r,"Doc Consult")||"Unassigned";}
-
-/* FIXED: correctly reads times such as 2026-12-09 07:06:07 */
-function hourOf(r){
-const s=apptOf(r);
-const m=s.match(/(?:T|\s)(\d{1,2}):(\d{2})/);
-return m?Number(m[1]):-1;
-}
-function consultMinutes(r){
-const v=get(r,"Consult Time(mins)");
-return v===""?null:Number(v.replace(/,/g,""));
-}
-function countType(rows,t){return rows.filter(r=>typeOf(r)===t).length;}
-
-function refreshSelect(id,values,label){
-const el=$(id),old=el.value;
-const vals=[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
-el.innerHTML='<option value="">'+label+'</option>'+vals.map(v=>'<option value="'+escapeHTML(v)+'">'+escapeHTML(v)+'</option>').join("");
-if(vals.includes(old))el.value=old;
-}
-function escapeHTML(s){
-return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-}
-function refreshDates(){
-const m=$("monthFilter").value;
-refreshSelect("dateFilter",rawRows.filter(r=>!m||monthOf(r)===m).map(dateOf),"All Dates");
-}
-function refreshFilters(){
-refreshSelect("monthFilter",rawRows.map(monthOf),"All Months");
-refreshDates();
-refreshSelect("regionFilter",rawRows.map(regionOf),"All Regions");
-refreshSelect("droFilter",rawRows.map(droOf),"All DROs");
-refreshSelect("agentFilter",allAgents.map(a=>a.name),"All Mapped Agents");
-refreshSelect("doctorFilter",rawRows.map(doctorOf),"All Doctors");
-}
-
-["monthFilter","dateFilter","regionFilter","droFilter","agentFilter","doctorFilter"].forEach(id=>{
-$(id).addEventListener("change",()=>{
-if(id==="monthFilter")refreshDates();
-render();
-});
-});
-
-function getFiltered(){
-const month=$("monthFilter").value,date=$("dateFilter").value;
-const region=$("regionFilter").value,dro=$("droFilter").value;
-const agent=$("agentFilter").value,doctor=$("doctorFilter").value;
-return rawRows.filter(r=>{
-const a=agentInfo(r);
-return (!month||monthOf(r)===month)&&
-(!date||dateOf(r)===date)&&
-(!region||regionOf(r)===region)&&
-(!dro||droOf(r)===dro)&&
-(!agent||(a&&a.name===agent))&&
-(!doctor||doctorOf(r)===doctor);
-});
-}
-
-function tableHTML(headers,rows){
-return "<table><thead><tr>"+headers.map(h=>"<th>"+escapeHTML(h)+"</th>").join("")+"</tr></thead><tbody>"+
-(rows.length?rows.map(row=>"<tr>"+row.map(v=>"<td>"+escapeHTML(v??"")+"</td>").join("")+"</tr>").join(""):"<tr><td colspan='"+headers.length+"'>No data found</td></tr>")+
-"</tbody></table>";
-}
-function groupRows(rows,keyFn){
-const out={};
-rows.forEach(r=>{
-const k=keyFn(r)||"Unassigned";
-if(!out[k])out[k]=[];
-out[k].push(r);
-});
-return out;
-}
-function summaryFor(rows){
-const times=rows.map(consultMinutes).filter(v=>v!==null&&Number.isFinite(v));
-const avg=times.length?(times.reduce((a,b)=>a+b,0)/times.length).toFixed(1):"-";
-return [rows.length,countType(rows,"CLINIC"),countType(rows,"CP"),countType(rows,"CALL"),countType(rows,"VIDEO"),avg];
-}
-const summaryHeaders=["Name","Total Cases","Clinic","CP","Call","Video","Avg Consult Time (mins)"];
-
-function render(){
-if(!rawRows.length)return;
-const rows=getFiltered();
-$("totalCases").textContent=rows.length.toLocaleString();
-$("clinicCases").textContent=countType(rows,"CLINIC").toLocaleString();
-$("cpCases").textContent=countType(rows,"CP").toLocaleString();
-$("callCases").textContent=countType(rows,"CALL").toLocaleString();
-$("videoCases").textContent=countType(rows,"VIDEO").toLocaleString();
-
-$("typeTable").innerHTML=tableHTML(["Type","Cases","Share %"],["CLINIC","CP","CALL","VIDEO"].map(t=>[t,countType(rows,t),rows.length?(countType(rows,t)/rows.length*100).toFixed(1)+"%":"0%"]));
-
-const regions=groupRows(rows,regionOf);
-const regionRows=Object.entries(regions).sort((a,b)=>b[1].length-a[1].length).map(([n,list])=>[n,...summaryFor(list)]);
-$("overviewRegion").innerHTML=tableHTML(summaryHeaders,regionRows);
-$("regionTable").innerHTML=tableHTML(summaryHeaders,regionRows);
-
-const dros=groupRows(rows,droOf);
-const droRows=Object.entries(dros).sort((a,b)=>b[1].length-a[1].length).map(([n,list])=>[n,...summaryFor(list)]);
-$("overviewDRO").innerHTML=tableHTML(summaryHeaders,droRows);
-$("droTable").innerHTML=tableHTML(summaryHeaders,droRows);
-
-const branches=groupRows(rows,r=>branchOf(r)+" | "+droOf(r)+" | "+regionOf(r));
-$("branchTable").innerHTML=tableHTML(["Branch | DRO | Region","Total Cases","Clinic","CP","Call","Video","Avg Consult Time (mins)"],Object.entries(branches).sort((a,b)=>b[1].length-a[1].length).map(([n,list])=>[n,...summaryFor(list)]));
-
-renderProductivity(rows);
-renderHourly(rows,"agentHourly","agent");
-renderHourly(rows,"doctorHourly","doctor");
-renderDoctor(rows);
-}
-
-function renderProductivity(rows){
-const data=allAgents.map(a=>{
-const list=rows.filter(r=>agentInfo(r)?.code===a.code);
-const clinic=countType(list,"CLINIC"),cp=countType(list,"CP"),call=countType(list,"CALL"),video=countType(list,"VIDEO");
-const audio=cp+call,gmeet=clinic+video;
-const points=audio*4+gmeet*5;
-return [a.dro,a.name,a.code,list.length,audio,gmeet,points,(points/300*100).toFixed(1)+"%"];
-});
-$("productivityTable").innerHTML=tableHTML(["DRO","Agent","Emp Code","Total Cases","AUDIO","GMEET","Total Points","Productivity %"],data);
-}
-
-function renderHourly(rows,target,mode){
-const hours=Array.from({length:13},(_,i)=>i+7);
-const groups=mode==="agent"
-?allAgents.map(a=>({name:a.name,rows:rows.filter(r=>agentInfo(r)?.code===a.code)}))
-:Object.entries(groupRows(rows,doctorOf)).map(([name,list])=>({name,rows:list}));
-
-const data=groups.map(g=>{
-const counts=hours.map(h=>g.rows.filter(r=>hourOf(r)===h).length);
-return [g.name,...counts,counts.reduce((a,b)=>a+b,0)];
-});
-const totals=hours.map(h=>rows.filter(r=>hourOf(r)===h&&(mode!=="agent"||agentInfo(r))).length);
-const grand=["Grand Total",...totals,totals.reduce((a,b)=>a+b,0)];
-const labels=hours.map(h=>h===12?"12 PM":h<12?h+" AM":(h-12)+" PM");
-$(target).innerHTML=tableHTML(["Agent / Doctor",...labels,"Grand Total"],[...data,grand]);
-}
-
-function renderDoctor(rows){
-const groups=groupRows(rows,doctorOf);
-const data=Object.entries(groups).sort((a,b)=>b[1].length-a[1].length).map(([n,list])=>[n,...summaryFor(list)]);
-$("doctorTable").innerHTML=tableHTML(summaryHeaders,data);
-}
-
-document.querySelectorAll(".tabs button").forEach(btn=>{
-btn.addEventListener("click",()=>{
-document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));
-document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
-btn.classList.add("active");
-$(btn.dataset.tab).classList.add("active");
-});
-});
-
-function exportTable(id,filename){
-const table=$(id).querySelector("table");
-if(!table){alert("No report available");return;}
-const lines=[...table.rows].map(row=>[...row.cells].map(c=>'"'+c.innerText.replace(/"/g,'""')+'"').join(","));
-const blob=new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
-const url=URL.createObjectURL(blob);
-const a=document.createElement("a");a.href=url;a.download=filename;a.click();
-URL.revokeObjectURL(url);
-}
-
-function resetAll(){
-rawRows=[];
-["monthFilter","dateFilter","regionFilter","droFilter","agentFilter","doctorFilter"].forEach(id=>$(id).innerHTML='<option value="">All</option>');
-["totalCases","clinicCases","cpCases","callCases","videoCases"].forEach(id=>$(id).textContent="0");
-["typeTable","overviewRegion","overviewDRO","agentHourly","doctorHourly","productivityTable","regionTable","droTable","branchTable","doctorTable"].forEach(id=>$(id).innerHTML="");
-$("status").textContent="Dashboard reset. Upload a CSV file.";
-$("fileInput").value="";
-}
-</script>
-</body>
-</html>
