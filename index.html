@@ -1,43 +1,547 @@
 
-<!DOCTYPE html>
-<html lang="hi">
+<!doctype html>
+<html lang="en">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>M-Swasth | DROS Dashboard</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Consultation KPI Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
-:root{--bg:#f3f6fb;--card:#fff;--ink:#17243a;--muted:#68778d;--blue:#2457d6;--line:#e5ebf3;--green:#16845b}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Arial,sans-serif}.wrap{max-width:1250px;margin:auto;padding:22px}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}.brand h1{margin:0;font-size:24px}.brand p{margin:3px 0;color:var(--muted)}.upload{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}.filters{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0}.filters label{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}.filters select,.upload input{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;min-width:180px;color:var(--ink)}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}.card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:16px;box-shadow:0 3px 12px #17243a08}.metric small{color:var(--muted)}.metric strong{display:block;font-size:27px;margin-top:5px}.section{margin-top:20px}.section h2{font-size:18px;margin:0 0 10px}.dros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.dros-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}.dros-head{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:10px}.dros-head h3{margin:0;font-size:17px}.pill{background:#edf2ff;color:var(--blue);padding:4px 9px;border-radius:20px;font-size:12px;font-weight:700}.muted{color:var(--muted)}table{width:100%;border-collapse:collapse;margin-top:8px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);font-size:13px}th{color:#fff;font-weight:700;background:#111827}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}.subhead{font-size:13px;font-weight:700;margin-top:13px}.empty{padding:25px;text-align:center;color:var(--muted);background:#fff;border:1px dashed #cbd5e1;border-radius:12px}.error{color:#b42318;margin-top:8px}.note{color:var(--muted);font-size:12px;margin-top:14px}@media(max-width:760px){.wrap{padding:13px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dros{grid-template-columns:1fr}.brand h1{font-size:21px}}
-</style></head>
-<body><main class="wrap">
-<header class="top"><div class="brand"><h1>M-Swasth Dashboard</h1><p>DROS-wise · Region-wise · Agent-wise performance</p></div><div class="upload"><label for="csvFile">CSV Upload</label><br><input id="csvFile" type="file" accept=".csv,text/csv"><div id="fileStatus" class="muted">CSV file select karein</div></div></header>
-<div class="filters"><div><label for="monthFilter">Month</label><select id="monthFilter"><option value="all">All Months</option></select></div><div><label for="drosFilter">DROS</label><select id="drosFilter"><option value="all">All DROS</option></select></div></div>
-<div class="grid"><div class="card metric"><small>Total Consultations</small><strong id="total">0</strong></div><div class="card metric"><small>Regions Covered</small><strong id="regions">0</strong></div><div class="card metric"><small>Active Agents</small><strong id="agents">0</strong></div><div class="card metric"><small>Selected Month</small><strong id="monthLabel" style="font-size:19px">All</strong></div></div>
-<section class="section"><h2>DROS-wise Performance</h2><div id="drosCards" class="dros"><div class="empty">Pehle CSV upload karein.</div></div></section>
-<section class="section"><h2>Cashpor Region Branch Consultation Report</h2><div class="card" style="overflow:auto"><table><thead><tr><th>DRO</th><th>Region Name</th><th>Clinic State</th><th class="num">Total Cases</th><th class="num">No. of Agent</th><th class="num">Total Cases Avg. per Agent</th></tr></thead><tbody id="regionRows"><tr><td colspan="6" class="muted">CSV upload karein</td></tr></tbody></table></div></section>
-<section class="section"><h2>Agent Productivity Report</h2><div class="card" style="overflow:auto"><table><thead><tr><th>DRO</th><th>Region Name</th><th>Med Agent</th><th>MS ID</th><th class="num">Total Cases</th></tr></thead><tbody id="agentProductivityRows"><tr><td colspan="5" class="muted">CSV upload karein</td></tr></tbody></table></div></section>
-<p class="note">Data source: uploaded CSV. Month Date column se liya jata hai. Agent Productivity alag report hai. CSV mein Camp Count aur Gmeet Count columns nahi hain, isliye unhe fabricate nahi kiya gaya. DROS assignment sirf aapke diye hue region mapping se hota hai; unmatched regions include nahi hote.</p><div id="error" class="error"></div>
+:root{--bg:#f3f6fb;--card:#fff;--ink:#172033;--muted:#69758b;--blue:#2457d6;--line:#e5eaf2;--nav:#101b35}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:14px/1.45 Arial,sans-serif;color:var(--ink)}
+header{background:linear-gradient(120deg,#101b35,#244c9f);color:#fff;padding:22px 26px;display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}
+h1{font-size:23px;margin:0}
+header p{margin:4px 0 0;color:#cbd8f5}
+.upload{background:#fff;color:#17346e;padding:10px 14px;border-radius:9px;font-weight:700;cursor:pointer}
+input[type=file]{display:none}
+.shell{display:flex;min-height:calc(100vh - 90px)}
+nav{width:220px;background:var(--nav);padding:16px 10px;flex-shrink:0}
+nav button{width:100%;border:0;background:transparent;color:#c4cee3;text-align:left;padding:12px;border-radius:8px;margin:3px 0;cursor:pointer;font-weight:600}
+nav button.active,nav button:hover{background:#263b69;color:white}
+.main{padding:22px;width:calc(100% - 220px);max-width:1600px;margin:auto}
+.filters{display:flex;gap:10px;flex-wrap:wrap;background:var(--card);padding:13px;border:1px solid var(--line);border-radius:12px;margin-bottom:16px}
+.filters label{font-size:11px;color:var(--muted);display:block;margin-bottom:4px}
+.filters select,.search{padding:9px 10px;border:1px solid var(--line);border-radius:8px;min-width:145px;background:#fff;color:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:16px}
+.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 2px 8px #17203308}
+.metric small{color:var(--muted);font-weight:600}
+.metric strong{display:block;font-size:27px;margin-top:5px}
+.metric em{font-style:normal;color:var(--blue);font-size:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.panel h3{margin:0 0 13px;font-size:15px}
+.tablewrap{overflow:auto;max-height:580px;border:1px solid var(--line);border-radius:9px}
+table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{background:#f4f7fc;position:sticky;top:0;z-index:1;color:#42506a}
+tr:hover td{background:#f8faff}
+.hidden{display:none!important}
+.status{color:var(--muted);font-size:12px;margin:8px 0 14px}
+.btn{border:0;background:var(--blue);color:white;padding:9px 13px;border-radius:8px;cursor:pointer;font-weight:600}
+.btn.secondary{background:#eaf0ff;color:#2146a2}
+.empty{padding:35px;text-align:center;color:var(--muted)}
+.warning{background:#fff8e7;border:1px solid #f4dfaa;color:#805b0c;padding:10px 12px;border-radius:9px;margin-bottom:14px}
+@media(max-width:850px){.shell{display:block}nav{width:100%;display:flex;overflow:auto;padding:8px}nav button{white-space:nowrap;width:auto}.main{width:100%;padding:12px}.cards{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
+@media(max-width:480px){.cards{grid-template-columns:1fr 1fr}.metric strong{font-size:21px}}
+</style>
+</head>
+<body>
+
+<header>
+<div>
+<h1>Consultation KPI Dashboard</h1>
+<p>Management • DRO • Agent Productivity • Hourly Activity • Gap Analysis</p>
+</div>
+<label class="upload">⬆ Upload CSV
+<input id="file" type="file" accept=".csv,text/csv">
+</label>
+</header>
+
+<div class="shell">
+<nav id="nav">
+<button class="active" data-page="management">▦ Management</button>
+<button data-page="dro">◫ DRO Reports</button>
+<button data-page="agents">♙ Agent Productivity</button>
+<button data-page="hourly">◷ Hourly Report</button>
+<button data-page="gaps">⌁ Gap Analysis</button>
+<button data-page="records">▤ Data Records</button>
+</nav>
+
+<main class="main">
+<div id="notice" class="warning">
+Upload your Consultation KPIs CSV to begin. The parser automatically skips the classification/preamble rows before the Date header.
+</div>
+
+<div class="filters">
+<div><label>Month</label><select id="month"><option value="">All Months</option></select></div>
+<div><label>DRO</label><select id="dro"><option value="">All DROs</option></select></div>
+<div><label>Agent</label><select id="agent"><option value="">All Agents</option></select></div>
+<div><label>Region</label><select id="region"><option value="">All Regions</option></select></div>
+<div><label>Product</label><select id="product"><option value="">All Products</option></select></div>
+<button class="btn secondary" id="reset">Reset Filters</button>
+<button class="btn" id="export">Export Current Data</button>
+</div>
+
+<div id="management" class="page">
+<div class="cards" id="kpis"></div>
+<div class="grid2">
+<section class="panel"><h3>Consultation Mix</h3><canvas id="mixChart" height="180"></canvas></section>
+<section class="panel"><h3>DRO-wise Total Points</h3><canvas id="droChart" height="180"></canvas></section>
+</div>
+<section class="panel"><h3>Top Agent Productivity</h3><div id="topAgents"></div></section>
+</div>
+
+<div id="droPage" class="page hidden">
+<section class="panel"><h3>DRO-wise Performance</h3><div id="droSummary"></div></section>
+<div class="grid2" style="margin-top:14px">
+<section class="panel">
+<h3>Selected DRO</h3>
+<select id="droPick" class="search"><option value="">All DROs</option></select>
+<p class="status">Select a DRO to view its mapped regions and agents.</p>
+<div id="droDetail"></div>
+</section>
+<section class="panel"><h3>Region-wise Cases</h3><div id="regionSummary"></div></section>
+</div>
+</div>
+
+<div id="agentsPage" class="page hidden">
+<section class="panel">
+<h3>Agent-wise Productivity</h3>
+<p class="status">Agent identity is resolved using Med Agent Emp Code, not agent name. Unknown codes remain Unmapped.</p>
+<div id="agentTable"></div>
+</section>
+</div>
+
+<div id="hourlyPage" class="page hidden">
+<section class="panel">
+<h3>Hourly Report — Appointment Time</h3>
+<p class="status">Case counts are grouped by Appt Time hour. Hours with zero cases are shown. Filters above apply.</p>
+<div id="hourlyTable"></div>
+</section>
+</div>
+
+<div id="gapsPage" class="page hidden">
+<section class="panel">
+<h3>Appointment Gap / No-case Intervals</h3>
+<p class="status">Estimated interval between consecutive appointments for each agent. This is not proof of a break. Only same-day appointments are compared.</p>
+<div id="gapTable"></div>
+</section>
+</div>
+
+<div id="recordsPage" class="page hidden">
+<section class="panel">
+<h3>Filtered Source Records</h3>
+<input id="recordSearch" class="search" placeholder="Search records..." style="margin-bottom:12px">
+<div id="recordsTable"></div>
+</section>
+</div>
+
+<div id="loadStatus" class="status">No file loaded.</div>
 </main>
+</div>
+
 <script>
-const DROS={
- 'Jitendra':['siwan','bilaspur','jashpur'],
- 'Ravi':['giridih','chandauli','satna'],
- 'Deepti':['ballia','raigarh','tikamgarh'],
- 'Shivam Saxena':['muzaffarpur','sarguja','kaimur-rohtas','madhepura'],
- 'Ishant Gandhi':['mirzapur','deoghar','saran','east champaran']
+const AGENTS={
+'Shivam':{'MS00050':'Ashish yadav','MS00857':'Burhan','MS02383':'Chandrabhanu','MS00466':'Kamni sharma','MS01206':'Shalni'},
+'Jitendra':{'MS00405':'Saurav Pal','MS01213':'Md Anas','MS00067':'Renu Gupta','MS02491':'Shivam Verma','MS02312':'Jogendra'},
+'Ishant':{'MS00033':'Sushma','MS00054':'Isha','MS02549':'Ashok','MS00637':'Hariwansh','MS00180':'Smurti Shahoo','MS01370':'Ayushi'},
+'Deepti':{'MS00633':'Renu rani','MS00417':'Rajni','MS01034':'Garvit jha','MS01386':'Roshni prajapati','MS00470':'Pooja chouhan','MS01266':'Puja Rathore'},
+'Ravi':{'MS01219':'Amit','MS00735':'Rajendra','MS00462':'Apurva','MS00713':'Jyoti'}
 };
-const normalize=s=>String(s??'').trim().toLowerCase().replace(/[–—]/g,'-').replace(/\s+/g,' ').replace(/\s*-\s*/g,'-');
-const canonicalRegion=s=>({girdhi:'giridih',chandouli:'chandauli'}[normalize(s)]||normalize(s));
-function parseCSV(text){let rows=[],row=[],field='',q=false;for(let i=0;i<text.length;i++){let c=text[i];if(q){if(c==='"'&&text[i+1]==='"'){field+='"';i++}else if(c==='"')q=false;else field+=c}else{if(c==='"')q=true;else if(c===','){row.push(field);field=''}else if(c==='\n'){row.push(field.replace(/\r$/,''));rows.push(row);row=[];field=''}else field+=c}}if(field.length||row.length){row.push(field.replace(/\r$/,''));rows.push(row)}return rows}
-let allRows=[];const byId=id=>document.getElementById(id);
-function monthOf(s){let d=new Date(s);if(!isNaN(d))return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');let m=String(s).match(/^(\d{4})[-/](\d{1,2})/);return m?m[1]+'-'+m[2].padStart(2,'0'):''}
-function rKey(code,name){return (String(code||'').trim()+'|'+String(name||'').trim()).toLowerCase()}\nfunction displayMonth(m){if(!m)return 'Unknown';let [y,mo]=m.split('-');return new Date(+y,+mo-1,1).toLocaleString('en-IN',{month:'short',year:'numeric'})}
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function render(){let month=byId('monthFilter').value,drosPick=byId('drosFilter').value;let data=allRows.filter(r=>(month==='all'||r.month===month)&&(drosPick==='all'||r.dros===drosPick));byId('total').textContent=data.length.toLocaleString('en-IN');byId('regions').textContent=new Set(data.map(r=>r.region)).size;byId('agents').textContent=new Set(data.map(r=>(r.agentCode||r.agent).toLowerCase()).filter(Boolean)).size;byId('monthLabel').textContent=month==='all'?'All':displayMonth(month);
-let cards=Object.entries(DROS).filter(([name])=>drosPick==='all'||drosPick===name).map(([name,regions])=>{let dr=data.filter(r=>r.dros===name);let byRegion=regions.map(reg=>{let a=dr.filter(r=>canonicalRegion(r.region)===reg);let state=[...new Set(a.map(x=>x.state).filter(Boolean))].join(', ')||'—';return {reg,a,state}}).sort((a,b)=>b.a.length-a.a.length);let agentMap={};dr.forEach(r=>{let key=(r.agentCode||'')+'|'+(r.agent||'Unknown');agentMap[key]=(agentMap[key]||0)+1});let agents=Object.entries(agentMap).map(([k,n])=>{let [code,agent]=k.split('|');return {code,agent,n}}).sort((a,b)=>b.n-a.n);return `<article class="dros-card"><div class="dros-head"><h3>${esc(name)}</h3><span class="pill">${dr.length.toLocaleString('en-IN')} cases</span></div><div class="muted">Assigned Regions: ${regions.map(esc).join(' · ')}</div><div class="subhead">Region-wise Cases</div><table><thead><tr><th>Region</th><th>Clinic State</th><th class="num">Cases</th></tr></thead><tbody>${byRegion.map(x=>`<tr><td>${esc(x.reg.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase()))}</td><td>${esc(x.state)}</td><td class="num">${x.a.length}</td></tr>`).join('')}</tbody></table><div class="subhead">Agent-wise Cases</div><table><thead><tr><th>Med Agent</th><th>MS ID</th><th class="num">Cases</th></tr></thead><tbody>${agents.length?agents.map(a=>`<tr><td>${esc(a.agent)}</td><td>${esc(a.code)}</td><td class="num">${a.n}</td></tr>`).join(''):'<tr><td colspan="3" class="muted">Is selection mein agent data nahi mila.</td></tr>'}</tbody></table></article>`}).join('');byId('drosCards').innerHTML=cards||'<div class="empty">Is filter ke liye data nahi mila.</div>';
-let summary=[];Object.entries(DROS).filter(([name])=>drosPick==='all'||drosPick===name).forEach(([name,regions])=>regions.forEach(reg=>{let a=data.filter(r=>r.dros===name&&canonicalRegion(r.region)===reg);let states=[...new Set(a.map(x=>x.state).filter(Boolean))].join(', ')||'—';let agentCount=new Set(a.map(x=>(rKey(x.agentCode,x.agent))).filter(Boolean)).size;summary.push({name,reg,states,n:a.length,agentCount,avg:agentCount?(a.length/agentCount):0})}));summary.sort((a,b)=>b.n-a.n);byId('regionRows').innerHTML=summary.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.reg.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase()))}</td><td>${esc(x.states)}</td><td class="num">${x.n}</td><td class="num">${x.agentCount}</td><td class="num">${x.avg.toFixed(2)}</td></tr>`).join('')||'<tr><td colspan="6">No data</td></tr>';
-let productivity={};data.forEach(r=>{let key=[r.dros,canonicalRegion(r.region),r.agentCode||'',r.agent||'Unknown'].join('|');if(!productivity[key])productivity[key]={dros:r.dros,region:r.region,agent:r.agent||'Unknown',code:r.agentCode||'—',cases:0};productivity[key].cases++});let prodRows=Object.values(productivity).sort((a,b)=>a.dros.localeCompare(b.dros)||canonicalRegion(a.region).localeCompare(canonicalRegion(b.region))||b.cases-a.cases);byId('agentProductivityRows').innerHTML=prodRows.map(x=>`<tr><td>${esc(x.dros)}</td><td>${esc(x.region)}</td><td>${esc(x.agent)}</td><td>${esc(x.code)}</td><td class="num">${x.cases}</td></tr>`).join('')||'<tr><td colspan="5">No agent data</td></tr>';
+
+const REGION_DRO={
+'Ballia':'Deepti','Raigarh':'Deepti','Tikamgarh':'Deepti',
+'Chandauli':'Ravi','Giridih':'Ravi','Satna':'Ravi',
+'Deogarh':'Ishant','East Champaran':'Ishant','Mirzapur':'Ishant','Saran':'Ishant',
+'Jashpur':'Jitendra','Siwan':'Jitendra','Bilaspur':'Jitendra',
+'Kaimur Rohtas':'Shivam','MUZAFFARPUR':'Shivam','Sarguja':'Shivam','MADHEPURA':'Shivam'
+};
+
+let raw=[],filtered=[],headers=[],charts={};
+const $=id=>document.getElementById(id);
+const norm=s=>String(s??'').trim().toLowerCase().replace(/[^a-z0-9]/g,'');
+
+function get(r,names){
+for(const n of names){
+const k=headers.find(h=>norm(h)===norm(n));
+if(k&&r[k]!=null)return r[k];
 }
-byId('monthFilter').addEventListener('change',render);byId('drosFilter').addEventListener('change',render);
-byId('csvFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;byId('error').textContent='';try{let txt=await f.text();let rows=parseCSV(txt);let headerIndex=rows.findIndex(r=>r.some(c=>String(c).trim()==='Date')&&r.some(c=>String(c).trim()==='Region Name'));if(headerIndex<0)throw Error('CSV header row mein Date aur Region Name columns nahi mile.');let headers=rows[headerIndex].map(x=>String(x).trim());let ix=n=>headers.indexOf(n);let required=['Date','Region Name','Clinic State','Med Agent','Med Agent Emp Code'];for(let h of required)if(ix(h)<0)throw Error('Required column missing: '+h);allRows=[];for(let cells of rows.slice(headerIndex+1)){if(!cells||!cells.some(x=>String(x).trim()))continue;let get=n=>cells[ix(n)]??'';let region=String(get('Region Name')).trim(),key=canonicalRegion(region);let dros=Object.entries(DROS).find(([_,rs])=>rs.includes(key))?.[0];if(!dros)continue;allRows.push({date:get('Date'),month:monthOf(get('Date')),region,state:String(get('Clinic State')).trim(),agent:String(get('Med Agent')).trim(),agentCode:String(get('Med Agent Emp Code')).trim(),dros})}
-let months=[...new Set(allRows.map(r=>r.month).filter(Boolean))].sort();byId('monthFilter').innerHTML='<option value="all">All Months</option>'+months.map(m=>`<option value="${esc(m)}">${esc(displayMonth(m))}</option>`).join('');byId('drosFilter').innerHTML='<option value="all">All DROS</option>'+Object.keys(DROS).map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');byId('fileStatus').textContent=f.name+' · '+allRows.length.toLocaleString('en-IN')+' mapped records';if(!allRows.length)byId('error').textContent='Aapke diye gaye DROS regions mein CSV se koi matching record nahi mila.';render();}catch(err){byId('error').textContent=err.message;byId('fileStatus').textContent='CSV read nahi ho payi';}});
-</script></body></html>
+return '';
+}
+
+function parseDate(v){
+if(!v)return null;
+let d=new Date(v);
+if(!isNaN(d))return d;
+const m=String(v).match(/(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})/);
+if(m)return new Date(+m[3],+m[2]-1,+m[1]);
+return null;
+}
+
+function dateTime(v){
+if(!v)return null;
+let d=new Date(v);
+if(!isNaN(d))return d;
+const m=String(v).match(/(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?/i);
+if(m){
+let h=Number(m[1]),min=Number(m[2]),sec=Number(m[3]||0);
+if(m[4]){
+if(m[4].toUpperCase()==='PM'&&h<12)h+=12;
+if(m[4].toUpperCase()==='AM'&&h===12)h=0;
+}
+const x=new Date();
+x.setHours(h,min,sec,0);
+return x;
+}
+return null;
+}
+
+function enrich(r){
+const code=String(get(r,['Med Agent Emp Code'])).trim().toUpperCase();
+let agent='',dro='Unmapped';
+
+for(const [d,map] of Object.entries(AGENTS)){
+if(map[code]){agent=map[code];dro=d;break;}
+}
+
+const region=String(get(r,['Region Name'])).trim();
+const rd=REGION_DRO[region]||REGION_DRO[region.toUpperCase()]||'';
+
+if(!agent&&rd)dro=rd;
+
+const type=String(get(r,['Type'])).trim().toUpperCase();
+const category=['CP','CALL'].includes(type)?'AUDIO':
+['CLINIC','VIDEO'].includes(type)?'GMEET':'UNKNOWN';
+
+const dt=parseDate(get(r,['Date']));
+const appt=dateTime(get(r,['Appt Time']));
+
+return {
+...r,
+_code:code,
+_agent:agent||'Unmapped',
+_dro:dro,
+_region:region,
+_category:category,
+_points:category==='AUDIO'?4:category==='GMEET'?5:0,
+_month:dt?`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}`:'Unknown',
+_appt:appt,
+_date:dt,
+_regionDro:rd,
+_mismatch:!!(rd&&dro!=='Unmapped'&&rd!==dro)
+};
+}
+
+function unique(a){
+return [...new Set(a.filter(x=>x!==''&&x!=null))].sort((a,b)=>String(a).localeCompare(String(b)));
+}
+
+function fillSelect(id,vals,first){
+const s=$(id),v=s.value;
+s.innerHTML=`<option value="">${first}</option>`+vals.map(x=>`<option>${esc(x)}</option>`).join('');
+if(vals.includes(v))s.value=v;
+}
+
+function esc(s){
+return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function sum(a,f){return a.reduce((s,x)=>s+(f?f(x):1),0);}
+function pct(n){return (n/300*100).toFixed(1)+'%';}
+function fmt(n){return Number(n||0).toLocaleString('en-IN');}
+
+function table(rows,cols){
+if(!rows.length)return '<div class="empty">No data for selected filters.</div>';
+return `<div class="tablewrap"><table><thead><tr>${cols.map(c=>`<th>${esc(c[0])}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td>${esc(typeof c[1]==='function'?c[1](r):r[c[1]])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
+function apply(){
+const m=$('month').value,d=$('dro').value,a=$('agent').value,reg=$('region').value,p=$('product').value;
+filtered=raw.filter(r=>(!m||r._month===m)&&(!d||r._dro===d)&&(!a||r._agent===a)&&(!reg||r._region===reg)&&(!p||String(get(r,['Product']))===p));
+render();
+}
+
+function metric(label,val,sub=''){
+return `<div class="card metric"><small>${label}</small><strong>${val}</strong><em>${sub}</em></div>`;
+}
+
+function groupAgent(rows){
+const g={};
+rows.forEach(r=>{
+const k=r._code||'NO CODE';
+g[k]??={name:r._agent,code:k,dro:r._dro,audio:0,gmeet:0,unknown:0,points:0};
+if(r._category==='AUDIO')g[k].audio++;
+else if(r._category==='GMEET')g[k].gmeet++;
+else g[k].unknown++;
+g[k].points+=r._points;
+});
+return Object.values(g);
+}
+
+function chart(id,type,labels,data,label){
+if(charts[id])charts[id].destroy();
+if(!window.Chart)return;
+charts[id]=new Chart($(id),{
+type,
+data:{labels,datasets:[{label,data,backgroundColor:['#315fce','#55a6a0','#e2a34b','#8a78cb','#d66d83','#5c91c5'],borderWidth:1}]},
+options:{responsive:true,plugins:{legend:{display:type==='doughnut'}},scales:type==='doughnut'?{}:{y:{beginAtZero:true}}}
+});
+}
+
+function renderManagement(){
+const n=filtered.length;
+const audio=sum(filtered,r=>r._category==='AUDIO'?1:0);
+const gm=sum(filtered,r=>r._category==='GMEET'?1:0);
+const pts=sum(filtered,r=>r._points);
+const ags=groupAgent(filtered);
+const mapped=new Set(ags.filter(x=>x.code!=='NO CODE'&&x.name!=='Unmapped').map(x=>x.code)).size;
+const active=ags.filter(x=>x.code!=='NO CODE'&&x.name!=='Unmapped');
+const avg=active.length?active.reduce((s,x)=>s+(x.points/300*100),0)/active.length:0;
+
+$('kpis').innerHTML=
+metric('TOTAL CASES',fmt(n))+
+metric('AUDIO CASES',fmt(audio),'CP + CALL')+
+metric('AVERAGE PRODUCTIVITY',avg.toFixed(1)+'%','Average across mapped active agents')+
+metric('TEAM STRENGTH',mapped,'Mapped agents with filtered activity')+
+metric('GMEET CASES',fmt(gm),'CLINIC + VIDEO')+
+metric('TOTAL POINTS',fmt(pts),'AUDIO × 4 + GMEET × 5')+
+metric('UNKNOWN TYPE',fmt(sum(filtered,r=>r._category==='UNKNOWN'?1:0)),'Review separately')+
+metric('MAPPED AGENT LIST',Object.values(AGENTS).reduce((s,x)=>s+Object.keys(x).length,0),'Configured agent roster');
+
+chart('mixChart','doughnut',['AUDIO','GMEET','UNKNOWN'],[audio,gm,n-audio-gm],'Cases');
+
+const ds=Object.keys(AGENTS);
+chart('droChart','bar',ds,ds.map(d=>sum(filtered.filter(r=>r._dro===d),r=>r._points)),'Points');
+
+const top=ags.sort((x,y)=>y.points-x.points).slice(0,10);
+$('topAgents').innerHTML=table(top,[
+['Agent','name'],['Emp Code','code'],['DRO','dro'],
+['AUDIO','audio'],['GMEET','gmeet'],['Points','points'],
+['Productivity',r=>pct(r.points)]
+]);
+}
+
+function renderDro(){
+const names=['Shivam','Jitendra','Ishant','Deepti','Ravi'];
+$('droSummary').innerHTML=table(names.map(d=>({
+dro:d,
+cases:filtered.filter(r=>r._dro===d).length,
+agents:new Set(filtered.filter(r=>r._dro===d&&r._code).map(r=>r._code)).size,
+points:sum(filtered.filter(r=>r._dro===d),r=>r._points)
+})),[['DRO','dro'],['Cases','cases'],['Active mapped agents','agents'],['Points','points']]);
+
+fillSelect('droPick',names,'All DROs');
+const pick=$('droPick').value;
+const rr=filtered.filter(r=>!pick||r._dro===pick);
+
+$('droDetail').innerHTML=table(groupAgent(rr),[
+['Agent','name'],['Emp Code','code'],['AUDIO','audio'],
+['GMEET','gmeet'],['Points','points'],['Productivity',r=>pct(r.points)]
+]);
+
+const regions={};
+filtered.forEach(r=>{
+regions[r._region||'Unknown']??={
+region:r._region||'Unknown',
+dro:REGION_DRO[r._region]||REGION_DRO[(r._region||'').toUpperCase()]||'Unmapped',
+cases:0
+};
+regions[r._region||'Unknown'].cases++;
+});
+
+$('regionSummary').innerHTML=table(Object.values(regions).sort((a,b)=>b.cases-a.cases),[
+['Region','region'],['Mapped DRO','dro'],['Cases','cases']
+]);
+}
+
+function renderAgents(){
+const rows=groupAgent(filtered).sort((a,b)=>b.points-a.points);
+$('agentTable').innerHTML=table(rows,[
+['Agent','name'],['Agent Emp ID','code'],['DRO','dro'],
+['AUDIO Cases','audio'],['GMEET Cases','gmeet'],
+['Total Points','points'],['Productivity %',r=>pct(r.points)],
+['Unknown Type','unknown']
+]);
+}
+
+function renderHourly(){
+const hours=Array.from({length:24},(_,i)=>i);
+const agents=unique(filtered.map(r=>r._agent));
+const rows=[];
+
+agents.forEach(agent=>{
+const ar=filtered.filter(r=>r._agent===agent);
+hours.forEach(h=>rows.push({
+agent,
+dro:ar[0]?ar[0]._dro:'',
+hour:`${String(h).padStart(2,'0')}:00–${String((h+1)%24).padStart(2,'0')}:00`,
+cases:sum(ar,r=>r._appt&&r._appt.getHours()===h?1:0)
+}));
+});
+
+$('hourlyTable').innerHTML=table(rows,[
+['DRO','dro'],['Agent','agent'],['Hour','hour'],['Cases','cases']
+]);
+}
+
+function renderGaps(){
+const rows=[];
+const by={};
+
+filtered.filter(r=>r._appt).forEach(r=>{
+const key=r._code+'|'+(r._date?r._date.toDateString():'');
+(by[key]??=[]).push(r);
+});
+
+Object.values(by).forEach(list=>{
+list.sort((a,b)=>a._appt-b._appt);
+for(let i=1;i<list.length;i++){
+const mins=(list[i]._appt-list[i-1]._appt)/60000;
+if(mins>0)rows.push({
+agent:list[i]._agent,
+code:list[i]._code,
+dro:list[i]._dro,
+date:list[i]._date?list[i]._date.toLocaleDateString('en-IN'):'',
+from:list[i-1]._appt.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),
+to:list[i]._appt.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),
+gap:Math.round(mins),
+band:mins<15?'0–15 min':mins<30?'15–30 min':mins<60?'30–60 min':'60+ min'
+});
+}
+});
+
+rows.sort((a,b)=>b.gap-a.gap);
+$('gapTable').innerHTML=table(rows,[
+['DRO','dro'],['Agent','agent'],['Emp Code','code'],
+['Date','date'],['Previous Appt','from'],['Next Appt','to'],
+['Gap Minutes','gap'],['Gap Band','band']
+]);
+}
+
+function renderRecords(){
+const q=norm($('recordSearch').value);
+const rows=filtered.filter(r=>!q||Object.values(r).some(v=>norm(v).includes(q))).slice(0,1000);
+
+$('recordsTable').innerHTML=table(rows.map(r=>({
+_dro:r._dro,
+_agent:r._agent,
+_code:r._code,
+_region:r._region,
+_type:get(r,['Type']),
+_category:r._category,
+_date:get(r,['Date']),
+_appt:get(r,['Appt Time']),
+_product:get(r,['Product']),
+_status:get(r,['Status']),
+_points:r._points
+})),[
+['Date','_date'],['DRO','_dro'],['Agent','_agent'],
+['Emp Code','_code'],['Region','_region'],['Type','_type'],
+['Category','_category'],['Appt Time','_appt'],
+['Product','_product'],['Status','_status'],['Points','_points']
+]);
+}
+
+function render(){
+renderManagement();
+renderDro();
+renderAgents();
+renderHourly();
+renderGaps();
+renderRecords();
+$('loadStatus').textContent=`Showing ${fmt(filtered.length)} of ${fmt(raw.length)} records. Unknown types: ${fmt(sum(filtered,r=>r._category==='UNKNOWN'?1:0))}.`;
+}
+
+$('file').addEventListener('change',e=>{
+const f=e.target.files[0];
+if(!f)return;
+
+const reader=new FileReader();
+reader.onload=()=>{
+try{
+const text=reader.result;
+const lines=text.split(/\r?\n/);
+const idx=lines.findIndex(l=>/^\s*Date\s*,/i.test(l));
+if(idx<0)throw Error('Date header row not found.');
+
+const parsed=Papa.parse(lines.slice(idx).join('\n'),{
+header:true,
+skipEmptyLines:true,
+dynamicTyping:false
+});
+
+if(parsed.errors.length)console.warn(parsed.errors.slice(0,5));
+
+headers=parsed.meta.fields||[];
+raw=parsed.data.filter(r=>Object.values(r).some(v=>String(v??'').trim())).map(enrich);
+
+fillSelect('month',unique(raw.map(r=>r._month)),'All Months');
+fillSelect('dro',unique(raw.map(r=>r._dro)),'All DROs');
+fillSelect('agent',unique(raw.map(r=>r._agent)),'All Agents');
+fillSelect('region',unique(raw.map(r=>r._region)),'All Regions');
+fillSelect('product',unique(raw.map(r=>get(r,['Product']))),'All Products');
+
+$('notice').classList.add('hidden');
+$('loadStatus').textContent=`Loaded ${fmt(raw.length)} rows and ${headers.length} columns from ${f.name}.`;
+apply();
+
+}catch(err){
+$('notice').classList.remove('hidden');
+$('notice').textContent='CSV load failed: '+err.message;
+}
+};
+reader.readAsText(f);
+});
+
+['month','dro','agent','region','product'].forEach(id=>$(id).addEventListener('change',apply));
+
+$('reset').onclick=()=>{
+['month','dro','agent','region','product'].forEach(id=>$(id).value='');
+apply();
+};
+
+$('droPick').addEventListener('change',renderDro);
+$('recordSearch').addEventListener('input',renderRecords);
+
+$('export').onclick=()=>{
+if(!filtered.length){alert('No data to export');return;}
+const rows=filtered.map(r=>({
+...r,
+_appt:r._appt?.toISOString()||'',
+_date:r._date?.toISOString()||''
+}));
+const csv=Papa.unparse(rows);
+download(csv,'consultation_kpi_filtered.csv','text/csv;charset=utf-8');
+};
+
+function download(content,name,type){
+const blob=new Blob([content],{type});
+const url=URL.createObjectURL(blob);
+const a=document.createElement('a');
+a.href=url;
+a.download=name;
+a.click();
+URL.revokeObjectURL(url);
+}
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+b.classList.add('active');
+document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));
+
+const id={
+management:'management',
+dro:'droPage',
+agents:'agentsPage',
+hourly:'hourlyPage',
+gaps:'gapsPage',
+records:'recordsPage'
+}[b.dataset.page];
+
+$(id).classList.remove('hidden');
+});
+
+</script>
+</body>
+</html>
